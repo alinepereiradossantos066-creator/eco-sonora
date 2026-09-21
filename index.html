@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Eco Sonora — jogo acessível de treino de memória auditiva, coordenação motora e agilidade, com leitor de tela nativo em português." />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>Eco Sonora — Treino Auditivo Acessível</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Pular para o conteúdo principal</a>
+
+  <!-- Regiões vivas globais: usadas pelo speech-manager.js para leitores de tela externos.
+       Ficam sempre presentes no DOM, fora das telas, e permanecem "visualmente ocultas". -->
+  <div id="live-region" class="visually-hidden" aria-live="assertive" aria-atomic="true" role="status"></div>
+  <div id="status-region" class="visually-hidden" aria-live="polite" aria-atomic="true" role="status"></div>
+
+  <header class="app-header">
+    <p class="app-brand">
+      <span aria-hidden="true">🔊</span> Eco Sonora
+    </p>
+    <p id="header-player-info" class="header-player-info" aria-live="off"></p>
+  </header>
+
+  <!-- Aviso visível (além de falado) para o caso raro em que o navegador não tem
+       nenhuma voz instalada para a narração embutida — ver wireVoiceDiagnostic()
+       em app.js. Fica oculto por padrão e só aparece se o diagnóstico confirmar
+       o problema, em qualquer tela. -->
+  <div id="voice-warning" class="voice-warning" role="alert" hidden></div>
+
+  <main id="main-content">
+
+    <!-- ============ TELA: LOGIN ============ -->
+    <section id="screen-login" class="screen" data-screen="login" aria-labelledby="login-heading">
+      <h1 id="login-heading" tabindex="-1">Bem-vindo(a) ao Eco Sonora</h1>
+      <p class="screen-intro">
+        Um jogo de treino de memória auditiva, coordenação motora e agilidade.
+        Toda a navegação funciona por teclado e é narrada em voz alta.
+      </p>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="input-nickname">Como podemos te chamar? (apelido)</label>
+          <input type="text" id="input-nickname" name="nickname" autocomplete="nickname" required minlength="2" maxlength="24" />
+        </div>
+        <div class="field">
+          <label for="input-email">Seu e-mail</label>
+          <input type="email" id="input-email" name="email" autocomplete="email" required />
+          <p class="field-hint">Usado apenas neste dispositivo, para identificar seu progresso. Nenhum dado sai do seu navegador.</p>
+        </div>
+        <button type="submit" class="btn btn-primary btn-large">Entrar</button>
+      </form>
+    </section>
+
+    <!-- ============ TELA: MENU ============ -->
+    <section id="screen-menu" class="screen" data-screen="menu" hidden aria-labelledby="menu-heading">
+      <h1 id="menu-heading" tabindex="-1">Menu principal</h1>
+      <p id="menu-player-summary" class="screen-intro" role="status"></p>
+
+      <nav aria-label="Menu principal do jogo" class="menu-nav">
+        <button type="button" class="btn btn-menu" data-action="go-gallery">
+          <span aria-hidden="true">🎧</span> Galeria de Sons (treino livre)
+        </button>
+        <button type="button" class="btn btn-menu" data-action="go-campaign">
+          <span aria-hidden="true">🏁</span> Campanha (10 níveis)
+        </button>
+        <button type="button" class="btn btn-menu" data-action="go-tutorial">
+          <span aria-hidden="true">❓</span> Como Jogar e Regras
+        </button>
+        <button type="button" class="btn btn-menu" data-action="go-ranking">
+          <span aria-hidden="true">🏆</span> Ranking
+        </button>
+        <button type="button" class="btn btn-menu" data-action="go-shop">
+          <span aria-hidden="true">🛒</span> Loja
+        </button>
+        <button type="button" class="btn btn-menu" data-action="go-settings">
+          <span aria-hidden="true">⚙️</span> Configurações
+        </button>
+        <button type="button" class="btn btn-menu btn-secondary" data-action="logout">
+          <span aria-hidden="true">🚪</span> Sair (trocar de jogador)
+        </button>
+      </nav>
+    </section>
+
+    <!-- ============ TELA: GALERIA ============ -->
+    <section id="screen-gallery" class="screen" data-screen="gallery" hidden aria-labelledby="gallery-heading">
+      <h1 id="gallery-heading" tabindex="-1">Galeria de Sons</h1>
+      <p class="screen-intro">
+        Ative cada som para ouvi-lo, escutar sua pronúncia e ver a grafia correta antes de jogar a Campanha.
+        Use Tab/Shift+Tab ou as setas para cima e para baixo para navegar pela lista.
+      </p>
+      <div id="gallery-list" class="sound-grid" role="list" aria-label="Sons disponíveis" data-arrow-list></div>
+      <button type="button" class="btn btn-secondary" data-action="back-menu">Voltar ao menu</button>
+    </section>
+
+    <!-- ============ TELA: CAMPANHA (seleção de nível) ============ -->
+    <section id="screen-campaign" class="screen" data-screen="campaign" hidden aria-labelledby="campaign-heading">
+      <h1 id="campaign-heading" tabindex="-1">Campanha</h1>
+      <p class="screen-intro">
+        Escolha um nível liberado. Cada nível aumenta a quantidade de sons na sequência.
+        Use Tab/Shift+Tab ou as setas para cima e para baixo para navegar pela lista.
+      </p>
+      <div id="campaign-list" class="level-grid" role="list" aria-label="Níveis da campanha" data-arrow-list></div>
+      <button type="button" class="btn btn-secondary" data-action="back-menu">Voltar ao menu</button>
+    </section>
+
+    <!-- ============ TELA: JOGO ============ -->
+    <section id="screen-game" class="screen" data-screen="game" hidden aria-labelledby="game-heading">
+      <h1 id="game-heading" tabindex="-1">Nível</h1>
+
+      <p id="game-phase-status" class="game-phase-status" role="status" aria-live="polite"></p>
+      <p id="game-caption" class="game-caption" aria-hidden="true"></p>
+
+      <div class="timer-wrap">
+        <span class="timer-label" id="timer-label">Tempo restante</span>
+        <span id="timer-display" class="timer-display" aria-hidden="true">150s</span>
+      </div>
+
+      <form id="answer-form">
+        <div class="field">
+          <label for="answer-input">Digite os sons na ordem ouvida (vírgula separa cada som; espaço separa derivados-bônus)</label>
+          <input
+            type="text"
+            id="answer-input"
+            name="answer"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            disabled
+            aria-describedby="answer-hint"
+          />
+          <p id="answer-hint" class="field-hint">
+            Modo simples: digite só as palavras separadas por espaço. Modo com bônus: separe cada som por
+            vírgula e inclua, depois da palavra, uma ou mais palavras relacionadas (ex.: "chuva molhado raio,
+            vento rajada"). Veja a tela Como Jogar para a explicação completa. Pressione Enter para responder.
+            Tecla Control esquerda para ouvir a sequência novamente (uma vez por fase). F2 anuncia o tempo
+            restante sem apagar o que você digitou. F4 ou Escape pausa o cronômetro e cancela a fala.
+          </p>
+        </div>
+        <div class="game-actions">
+          <button type="submit" class="btn btn-primary" id="btn-submit-answer" disabled>Enviar resposta</button>
+          <button type="button" class="btn btn-secondary" id="btn-replay" data-action="replay" disabled>
+            🔁 Ouvir novamente (Control esquerdo)
+          </button>
+          <button type="button" class="btn btn-tertiary" data-action="quit-game">Desistir e voltar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============ TELA: RESULTADO ============ -->
+    <section id="screen-result" class="screen" data-screen="result" hidden aria-labelledby="result-heading">
+      <h1 id="result-heading" tabindex="-1">Resultado</h1>
+      <div id="result-body" role="status"></div>
+      <div class="game-actions" id="result-actions"></div>
+    </section>
+
+    <!-- ============ TELA: RANKING ============ -->
+    <section id="screen-ranking" class="screen" data-screen="ranking" hidden aria-labelledby="ranking-heading">
+      <h1 id="ranking-heading" tabindex="-1">Ranking</h1>
+      <p class="screen-intro">
+        Este ranking reúne todos os perfis já criados <strong>neste navegador/dispositivo</strong>.
+        O Eco Sonora não usa nenhum servidor externo — por isso não existe um ranking global entre
+        dispositivos diferentes, apenas local. Use Tab/Shift+Tab ou as setas para cima e para baixo
+        para ouvir cada posição.
+      </p>
+      <div id="ranking-table-wrap">
+        <table class="ranking-table">
+          <caption class="visually-hidden">Classificação por nível máximo atingido, pontuação total e menor tempo médio</caption>
+          <thead>
+            <tr>
+              <th scope="col">Posição</th>
+              <th scope="col">Jogador</th>
+              <th scope="col">Nível máximo</th>
+              <th scope="col">Pontuação total</th>
+              <th scope="col">Tempo médio</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-body" data-arrow-list></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn btn-secondary" data-action="back-menu">Voltar ao menu</button>
+    </section>
+
+    <!-- ============ TELA: LOJA ============ -->
+    <section id="screen-shop" class="screen" data-screen="shop" hidden aria-labelledby="shop-heading">
+      <h1 id="shop-heading" tabindex="-1">Loja</h1>
+      <p id="shop-balance" class="screen-intro" role="status"></p>
+      <p class="screen-intro">Use Tab/Shift+Tab ou as setas para cima e para baixo para navegar pelos pacotes.</p>
+      <div id="shop-list" class="pack-grid" role="list" aria-label="Pacotes de sons disponíveis para compra" data-arrow-list></div>
+      <button type="button" class="btn btn-secondary" data-action="back-menu">Voltar ao menu</button>
+    </section>
+
+    <!-- ============ TELA: CONFIGURAÇÕES ============ -->
+    <section id="screen-settings" class="screen" data-screen="settings" hidden aria-labelledby="settings-heading">
+      <h1 id="settings-heading" tabindex="-1">Configurações</h1>
+
+      <form id="settings-form">
+        <div class="field">
+          <label for="setting-rate">Velocidade da voz (<span id="rate-value">1.0</span>x)</label>
+          <input type="range" id="setting-rate" min="0.5" max="2" step="0.1" value="1" />
+        </div>
+        <div class="field">
+          <label for="setting-pitch">Tom da voz (<span id="pitch-value">1.0</span>)</label>
+          <input type="range" id="setting-pitch" min="0" max="2" step="0.1" value="1" />
+        </div>
+        <button type="button" class="btn btn-secondary" id="btn-test-voice">🔊 Testar voz</button>
+
+        <div class="field field-checkbox">
+          <input type="checkbox" id="setting-vibration" checked />
+          <label for="setting-vibration">Vibração ativada (dispositivos compatíveis)</label>
+        </div>
+      </form>
+
+      <hr class="divider" />
+
+      <div id="reset-progress-block">
+        <button type="button" class="btn btn-danger" data-action="reset-progress-ask">Reiniciar meu progresso</button>
+        <div id="reset-confirm-row" class="confirm-row" hidden>
+          <p>Tem certeza? Isso apaga níveis, moedas, XP e conquistas deste perfil.</p>
+          <button type="button" class="btn btn-danger" data-action="reset-progress-confirm">Sim, reiniciar</button>
+          <button type="button" class="btn btn-secondary" data-action="reset-progress-cancel">Cancelar</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-secondary" data-action="back-menu">Voltar ao menu</button>
+    </section>
+
+    <!-- ============ TELA: COMO JOGAR / REGRAS (v8) ============ -->
+    <section id="screen-tutorial" class="screen" data-screen="tutorial" hidden aria-labelledby="tutorial-heading">
+      <h1 id="tutorial-heading" tabindex="-1">Como Jogar e Regras</h1>
+      <p class="screen-intro">
+        Cada item abaixo é lido por completo ao receber foco. Use Tab/Shift+Tab ou as setas
+        para cima e para baixo para navegar entre os tópicos.
+      </p>
+      <div id="tutorial-list" class="tutorial-list" role="list" aria-label="Tópicos de ajuda" data-arrow-list>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Objetivo do jogo. O Eco Sonora treina memória auditiva, coordenação motora e agilidade: você ouve uma sequência de sons e precisa digitar, na ordem certa, a palavra de cada som, antes do tempo acabar.">
+          <h2>🎯 Objetivo do jogo</h2>
+          <p>O Eco Sonora treina memória auditiva, coordenação motora e agilidade: você ouve uma
+            sequência de sons e precisa digitar, na ordem certa, a palavra de cada som, antes do
+            tempo acabar.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Como jogar uma fase. Escolha um nível na Campanha. O jogo anuncia o nível, toca a sequência de sons (o campo de resposta fica bloqueado enquanto isso), e libera automaticamente o campo de digitação assim que a sequência termina. Você tem 2 minutos e meio para digitar. Pressione Enter para responder. Enquanto o tempo está contando, um tique de relógio marca os segundos; esse tique fica mais rápido e mais tenso conforme o tempo se aproxima do fim, como um aviso sonoro extra além dos avisos falados de 15, 10 e 5 segundos.">
+          <h2>▶️ Como jogar uma fase</h2>
+          <p>Escolha um nível na Campanha. O jogo anuncia o nível, toca a sequência de sons (o
+            campo de resposta fica bloqueado enquanto isso) e libera automaticamente o campo de
+            digitação assim que a sequência termina. Você tem 2 minutos e meio para digitar.
+            Pressione Enter para responder. Enquanto o tempo está contando, um tique de relógio
+            marca os segundos e fica mais tenso conforme o tempo se aproxima do fim — um aviso
+            sonoro extra, além dos avisos falados de 15, 10 e 5 segundos.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Atalhos de teclado. Tab e Shift+Tab movem o foco entre botões e campos. As setas para cima e para baixo também navegam dentro de listas, como a Campanha, a Loja, o Ranking e esta tela de ajuda. Escape volta ao menu, ou desiste da partida, fora da fase de digitação; durante a digitação, Escape pausa o cronômetro e cancela a fala, igual à tecla F4. Control esquerda repete a sequência de sons (uma vez por fase). A barra de espaço também repete a sequência, mas só funciona fora do campo de resposta. Enter envia sua resposta. F1 repete a ajuda da tela atual. F2 anuncia o tempo restante sem tirar o foco nem apagar o que você digitou. F3 anuncia seu nível, pontuação, moedas e experiência. F4, ou Escape durante a digitação, pausa o cronômetro e cancela a fala — pressione de novo para retomar. Esses quatro atalhos funcionam em qualquer tela do jogo.">
+          <h2>⌨️ Atalhos de teclado</h2>
+          <p>Tab / Shift+Tab movem o foco entre botões e campos. As setas para cima e para baixo
+            também navegam dentro de listas (Campanha, Loja, Ranking e esta tela). Fora da fase de
+            digitação, Escape volta ao menu ou desiste da partida em andamento. Control esquerda
+            repete a sequência de sons (uma vez por fase). A barra de espaço também repete a
+            sequência, mas só fora do campo de resposta. Enter envia sua resposta.</p>
+          <p><strong>Atalhos globais de acessibilidade (funcionam em qualquer tela)</strong>: F1
+            repete a ajuda da tela atual; F2 anuncia o tempo restante da rodada sem tirar o foco
+            nem apagar o que você já digitou; F3 anuncia seu nível, pontuação, moedas e experiência;
+            F4 — ou Escape, mas só durante a fase de digitação — pausa o cronômetro e cancela a fala
+            em andamento; pressione de novo para retomar.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Como funciona a pontuação. Ao vencer uma fase, você ganha pontuação igual ao nível vezes 100, mais 5 pontos para cada segundo restante no cronômetro. Moedas e XP (experiência) também aumentam com o nível da fase vencida. Seu nível de jogador sobe a cada 500 pontos de XP acumulados.">
+          <h2>🏅 Pontuação, moedas e XP</h2>
+          <p>Ao vencer uma fase, você ganha pontuação igual ao nível vezes 100, mais 5 pontos para
+            cada segundo restante no cronômetro. Moedas e XP (experiência) também aumentam com o
+            nível vencido. Seu nível de jogador sobe a cada 500 pontos de XP acumulados.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Novidade: bônus de derivados. Além de digitar a palavra certa de cada som, você pode digitar também palavras relacionadas ou derivadas daquele som, para ganhar bônus extra. Exemplo: ao ouvir o som de chuva, digite chuva, seguido de espaço e uma palavra relacionada, como molhado, ou raio, ou neve. Para usar essa mecânica, separe cada som da sequência por vírgula, e dentro de cada grupo separe as palavras por espaço: a primeira palavra do grupo é a resposta obrigatória, e as seguintes são os derivados-bônus. Exemplo com dois sons: chuva molhado raio, vento rajada. Isso é totalmente opcional: responder só com as palavras principais, sem vírgula, continua funcionando normalmente e passa de fase sem problema — só não ganha o bônus extra.">
+          <h2>✨ Novidade: bônus de derivados</h2>
+          <p>Além de digitar a palavra certa de cada som, você pode digitar também palavras
+            relacionadas ou derivadas daquele som, para ganhar bônus extra de pontos, moedas e XP.
+            Exemplo: ao ouvir o som de chuva, digite <strong>chuva</strong>, seguido de uma palavra
+            relacionada, como <strong>molhado</strong>, <strong>raio</strong> ou <strong>neve</strong>.</p>
+          <p>Para usar essa mecânica, separe cada som da sequência por <strong>vírgula</strong>, e
+            dentro de cada grupo separe as palavras por <strong>espaço</strong>: a primeira palavra
+            do grupo é a resposta obrigatória, e as seguintes são os derivados-bônus. Exemplo com
+            dois sons: <em>"chuva molhado raio, vento rajada"</em>.</p>
+          <p>Isso é totalmente opcional: responder só com as palavras principais, sem vírgula,
+            continua funcionando normalmente e passa de fase sem problema — só não ganha o bônus
+            extra. Quanto mais derivados válidos você digitar por som (até 5 por som: 1 obrigatório
+            + 4 opcionais), maior o bônus daquele som.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Combo perfeito e prêmios. Se você acertar o máximo de derivados (a palavra principal mais 5 relacionados) em TODOS os sons de uma mesma fase, ganha três medalhas e três pacotes de sons da loja de graça, além de um grande bônus extra de pontos, moedas e XP. Esse prêmio de pacotes grátis só pode ser resgatado uma vez por conta.">
+          <h2>🎉 Combo perfeito e prêmios</h2>
+          <p>Se você acertar o máximo de derivados (a palavra principal mais 5 relacionados) em
+            <strong>todos</strong> os sons de uma mesma fase, ganha três medalhas e três pacotes de
+            sons da loja de graça, além de um grande bônus extra de pontos, moedas e XP. Esse
+            prêmio de pacotes grátis só pode ser resgatado uma vez por conta.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Loja de pacotes de sons. A loja tem 16 pacotes temáticos, cada um com 10 sons novos (veículos, animais, instrumentos, cozinha, fantasia e muito mais), comprados com moedas. Os níveis 9 e 10 da Campanha sempre usam os 20 sons do catálogo base; os níveis 1 a 8 sorteiam sons entre os pacotes que você já possui.">
+          <h2>🛒 Loja de pacotes de sons</h2>
+          <p>A loja tem 16 pacotes temáticos, cada um com 10 sons novos (veículos, animais,
+            instrumentos, cozinha, fantasia e muito mais), comprados com moedas. Os níveis 9 e 10
+            da Campanha sempre usam os 20 sons do catálogo base; os níveis 1 a 8 sorteiam sons
+            entre os pacotes que você já possui.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Ranking local. O ranking reúne todos os perfis criados neste navegador/dispositivo, ordenados por nível máximo atingido, depois pontuação total, depois menor tempo médio de resposta. Não existe ranking entre dispositivos diferentes, porque o jogo não usa nenhum servidor externo.">
+          <h2>🏆 Ranking local</h2>
+          <p>O ranking reúne todos os perfis criados neste navegador/dispositivo, ordenados por
+            nível máximo atingido, depois pontuação total, depois menor tempo médio de resposta.
+            Não existe ranking entre dispositivos diferentes, porque o jogo não usa nenhum servidor
+            externo.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Conquistas e medalhas. Ouvido Absoluto: completar o nível 9 na primeira tentativa. Digitação Veloz: vencer uma fase usando menos de 25% do tempo disponível. Maratonista: completar os 10 níveis da Campanha. Persistente: jogar 5 partidas. Mestre do Eco: vencer o Nível Mestre, o nível 10. Eco Perfeito: acertar o combo máximo de derivados em pelo menos um som. Mestre dos Derivados: acertar o combo máximo em todos os sons de uma fase. Vocabulário Amplo: digitar 50 ou mais derivados válidos ao longo de todas as partidas.">
+          <h2>🥇 Conquistas (medalhas)</h2>
+          <p>Ouvido Absoluto (nível 9 na primeira tentativa), Digitação Veloz (vencer usando menos
+            de 25% do tempo disponível), Maratonista (completar os 10 níveis), Persistente (jogar 5 partidas),
+            Mestre do Eco (vencer o Nível Mestre), Eco Perfeito (combo máximo em pelo menos um
+            som), Mestre dos Derivados (combo máximo em todos os sons de uma fase) e Vocabulário
+            Amplo (50+ derivados válidos ao longo das partidas).</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Configurações e progresso. Em Configurações, ajuste a velocidade e o tom da voz do jogo e ative ou desative a vibração. Também é possível reiniciar seu progresso (níveis, moedas, XP e conquistas), com uma confirmação antes de apagar. Tudo é salvo automaticamente neste navegador, sem precisar de internet.">
+          <h2>⚙️ Configurações e progresso</h2>
+          <p>Em Configurações, ajuste a velocidade e o tom da voz do jogo e ative ou desative a
+            vibração. Também é possível reiniciar seu progresso (níveis, moedas, XP e conquistas),
+            com uma confirmação antes de apagar. Tudo é salvo automaticamente neste navegador, sem
+            precisar de internet.</p>
+        </div>
+
+      </div>
+      <button type="button" class="btn btn-secondary" data-action="back-menu">Voltar ao menu</button>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <p>Eco Sonora funciona totalmente offline, sem servidores externos. Seus dados ficam salvos apenas neste navegador.</p>
+  </footer>
+
+  <script src="js/storage.js"></script>
+  <script src="js/speech-manager.js"></script>
+  <script src="js/audio-manager.js"></script>
+  <script src="js/derivatives-data.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

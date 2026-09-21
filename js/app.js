@@ -1,0 +1,1220 @@
+/**
+ * app.js — Wiring de interface do Eco Sonora
+ * ------------------------------------------------------------
+ * Liga as telas do index.html à lógica de jogo (game.js), ao áudio
+ * sintético (audio-manager.js), à narração (speech-manager.js) e à
+ * persistência local (storage.js). É o único arquivo que manipula
+ * o DOM diretamente.
+ */
+
+(function () {
+  "use strict";
+
+  let currentUser = null;
+  let game = null;
+  let currentScreenId = "login";
+
+  let manualPauseActive = false;
+  let replayInProgress = false;
+
+  const el = {};
+
+  function cacheElements() {
+    el.header = document.getElementById("header-player-info");
+    el.voiceWarning = document.getElementById("voice-warning");
+
+    el.loginForm = document.getElementById("login-form");
+    el.inputNickname = document.getElementById("input-nickname");
+    el.inputEmail = document.getElementById("input-email");
+
+    el.menuSummary = document.getElementById("menu-player-summary");
+
+    el.galleryList = document.getElementById("gallery-list");
+    el.campaignList = document.getElementById("campaign-list");
+
+    el.gameHeading = document.getElementById("game-heading");
+    el.gamePhaseStatus = document.getElementById("game-phase-status");
+    el.gameCaption = document.getElementById("game-caption");
+    el.timerDisplay = document.getElementById("timer-display");
+    el.answerForm = document.getElementById("answer-form");
+    el.answerInput = document.getElementById("answer-input");
+    el.btnSubmitAnswer = document.getElementById("btn-submit-answer");
+    el.btnReplay = document.getElementById("btn-replay");
+
+    el.resultHeading = document.getElementById("result-heading");
+    el.resultBody = document.getElementById("result-body");
+    el.resultActions = document.getElementById("result-actions");
+
+    el.rankingBody = document.getElementById("ranking-body");
+
+    el.shopBalance = document.getElementById("shop-balance");
+    el.shopList = document.getElementById("shop-list");
+
+    el.settingRate = document.getElementById("setting-rate");
+    el.rateValue = document.getElementById("rate-value");
+    el.settingPitch = document.getElementById("setting-pitch");
+    el.pitchValue = document.getElementById("pitch-value");
+    el.btnTestVoice = document.getElementById("btn-test-voice");
+    el.settingVibration = document.getElementById("setting-vibration");
+    el.resetConfirmRow = document.getElementById("reset-confirm-row");
+  }
+
+  function showScreen(id, { announce } = {}) {
+    document.querySelectorAll(".screen").forEach((section) => {
+      section.hidden = section.dataset.screen !== id;
+    });
+    currentScreenId = id;
+
+    const target = document.querySelector(`[data-screen="${id}"]`);
+    const heading = target ? target.querySelector("h1") : null;
+    if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      heading.focus();
+    }
+    if (announce) {
+      EcoSpeech.speak(announce, { toLiveRegion: true, assertive: true });
+    }
+  }
+
+  function goLogin(announce) {
+    el.loginForm.reset();
+    showScreen("login", { announce: announce || "Preencha seu apelido e e-mail para entrar." });
+  }
+
+  function goMenu(announce) {
+    renderMenu();
+    showScreen("menu", { announce: announce || `Menu principal. ${menuSummaryText()}` });
+  }
+
+  function goGallery() {
+    renderGallery();
+    showScreen("gallery", {
+      announce: "Galeria de sons. Ative um item da lista para ouvir o som, sua pronúncia e a grafia."
+    });
+  }
+
+  function goCampaign() {
+    renderCampaign();
+    showScreen("campaign", { announce: "Campanha. Escolha um nível liberado para começar." });
+  }
+
+  function goRanking() {
+    renderRanking();
+    showScreen("ranking", { announce: rankingAnnounceText() });
+  }
+
+  function goShop() {
+    renderShop();
+    showScreen("shop", {
+      announce: `Loja. ${shopBalanceText()} Use Tab ou as setas para cima e para baixo para navegar pelos pacotes.`
+    });
+  }
+
+  function goSettings() {
+    renderSettings();
+    showScreen("settings", { announce: "Configurações de voz, vibração e progresso." });
+  }
+
+  function goTutorial() {
+    showScreen("tutorial", {
+      announce:
+        "Como jogar e regras. Use Tab ou as setas para cima e para baixo para navegar pelos tópicos."
+    });
+  }
+
+  function refreshCurrentUser() {
+    currentUser = EcoStorage.getCurrentUser();
+    updateHeaderInfo();
+    return currentUser;
+  }
+
+  function updateHeaderInfo() {
+    if (!currentUser) {
+      el.header.textContent = "";
+      return;
+    }
+    const { nickname, stats } = currentUser;
+    el.header.textContent = `${nickname} · Nível ${stats.playerLevel} · ${stats.coins} moedas · ${stats.xp} XP`;
+  }
+
+  function menuSummaryText() {
+    if (!currentUser) return "";
+    const { stats } = currentUser;
+    return `Olá, ${currentUser.nickname}. Você tem ${stats.coins} moedas, ${stats.xp} pontos de experiência e já alcançou o nível ${stats.maxLevelReached || 0} da campanha.`;
+  }
+
+  function shopBalanceText() {
+    if (!currentUser) return "";
+    return `Você tem ${currentUser.stats.coins} moedas disponíveis.`;
+  }
+
+  function rankingAnnounceText() {
+    const count = EcoStorage.getRanking().length;
+    if (count === 0) {
+      return "Ranking local deste dispositivo. Ainda não há partidas registradas.";
+    }
+    return `Ranking local deste dispositivo. ${count} jogador${count > 1 ? "es" : ""} registrado${count > 1 ? "s" : ""}. Use Tab ou as setas para cima e para baixo para ouvir cada posição.`;
+  }
+
+  function formatTime(ms) {
+    if (!isFinite(ms)) return "—";
+    return `${(ms / 1000).toFixed(1)}s`;
+  }
+
+  function spellOut(word) {
+    return Array.from(word.toLowerCase()).join(", ");
+  }
+
+  function applyUserSettingsToManagers(user) {
+    EcoSpeech.setRate(user.settings.rate);
+    EcoSpeech.setPitch(user.settings.pitch);
+    EcoAudio.setVibrationEnabled(user.settings.vibration);
+  }
+
+  const EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
+
+  let suppressNextFocusAnnounce = null;
+
+  function getAccessibleLabel(target) {
+    const ariaLabel = target.getAttribute && target.getAttribute("aria-label");
+    if (ariaLabel && ariaLabel.trim()) return ariaLabel.trim();
+
+    const labelledBy = target.getAttribute && target.getAttribute("aria-labelledby");
+    if (labelledBy) {
+      const labelEl = document.getElementById(labelledBy);
+      if (labelEl && labelEl.textContent.trim()) return labelEl.textContent.trim();
+    }
+
+    if (target.id) {
+      const label = document.querySelector(`label[for="${target.id}"]`);
+      if (label && label.textContent.trim()) return label.textContent.trim();
+    }
+
+    const parentLabel = target.closest && target.closest("label");
+    if (parentLabel && parentLabel.textContent.trim()) {
+      return parentLabel.textContent.replace(target.value || "", "").trim();
+    }
+
+    const clone = target.cloneNode(true);
+    clone.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+    let text = clone.textContent.replace(EMOJI_REGEX, "").replace(/\s+/g, " ").trim();
+    if (text) return text;
+
+    if (target.placeholder) return target.placeholder;
+    if (target.value) return String(target.value);
+    return "";
+  }
+
+  function getRoleDescription(target) {
+    const tag = target.tagName ? target.tagName.toLowerCase() : "";
+    const type = (target.getAttribute && target.getAttribute("type") ? target.getAttribute("type") : "").toLowerCase();
+
+    if (tag === "button" || (tag === "input" && type === "submit")) return "botão";
+    if (tag === "a") return "link";
+    if (tag === "select") return "lista de seleção";
+    if (tag === "textarea") return "campo de texto";
+    if (tag === "input") {
+      if (type === "text" || type === "email" || type === "") return "campo de texto";
+      if (type === "range") return "controle deslizante";
+      if (type === "checkbox") return "caixa de seleção";
+    }
+    return "";
+  }
+
+  function getStateDescription(target) {
+    const parts = [];
+    if (target.disabled) parts.push("desabilitado");
+    const type = (target.getAttribute && target.getAttribute("type") ? target.getAttribute("type") : "").toLowerCase();
+    if (type === "checkbox") parts.push(target.checked ? "marcado" : "não marcado");
+    if (type === "range") parts.push(`valor ${target.value}`);
+    return parts.join(", ");
+  }
+
+  function announceFocusedElement(target) {
+    if (!target || target === document.body) return;
+    if (target.tagName === "H1") return;
+
+    if (suppressNextFocusAnnounce === target) {
+      suppressNextFocusAnnounce = null;
+      return;
+    }
+
+    const label = getAccessibleLabel(target);
+    const role = getRoleDescription(target);
+    if (!label && !role) return;
+    const state = getStateDescription(target);
+    const text = [label, role, state].filter(Boolean).join(", ");
+    EcoSpeech.speak(text, { interrupt: true, toLiveRegion: true, assertive: false });
+  }
+
+  function spokenCharName(ch) {
+    const map = {
+      " ": "espaço",
+      ",": "vírgula",
+      ".": "ponto",
+      "@": "arroba",
+      "-": "hífen",
+      "_": "sublinhado",
+      "!": "exclamação",
+      "?": "interrogação"
+    };
+    return map[ch] || ch;
+  }
+
+  function wireTypingEcho() {
+    document.addEventListener("input", (e) => {
+      const target = e.target;
+      const isTextField =
+        target.tagName === "TEXTAREA" ||
+        (target.tagName === "INPUT" && ["text", "email"].includes((target.type || "").toLowerCase()));
+      if (!isTextField) return;
+
+      if (e.inputType && e.inputType.startsWith("delete")) {
+        EcoSpeech.speak("apagado", { interrupt: true, toLiveRegion: false });
+      } else if (e.data) {
+        const spoken = Array.from(e.data).map(spokenCharName).join(", ");
+        EcoSpeech.speak(spoken, { interrupt: true, toLiveRegion: false });
+      }
+    });
+  }
+
+  function wireFocusAnnouncements() {
+    document.addEventListener("focusin", (e) => announceFocusedElement(e.target));
+  }
+
+  function wireListArrowNavigation() {
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+
+      const active = document.activeElement;
+      if (!active) return;
+      const tag = active.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      const item = active.closest("[data-list-item]");
+      if (!item) return;
+      const container = item.closest("[data-arrow-list]");
+      if (!container) return;
+
+      const items = Array.from(container.querySelectorAll("[data-list-item]"));
+      const currentIndex = items.indexOf(item);
+      if (currentIndex === -1) return;
+
+      e.preventDefault();
+      const nextIndex = e.key === "ArrowDown"
+        ? Math.min(items.length - 1, currentIndex + 1)
+        : Math.max(0, currentIndex - 1);
+
+      if (items[nextIndex] && items[nextIndex] !== item) {
+        items[nextIndex].focus();
+      }
+    });
+  }
+
+  function getAvailableSoundKeys(level) {
+    if (level >= 9) return EcoAudio.BASE_CATALOG_KEYS.slice();
+    const owned = (currentUser && currentUser.progress.ownedPacks) || ["base"];
+    let keys = [];
+    owned.forEach((packId) => {
+      keys = keys.concat(EcoAudio.getCatalogKeys(packId));
+    });
+    return keys.length > 0 ? keys : EcoAudio.BASE_CATALOG_KEYS.slice();
+  }
+
+  function renderMenu() {
+    el.menuSummary.textContent = menuSummaryText();
+  }
+
+  function renderGallery() {
+    el.galleryList.innerHTML = "";
+    const owned = (currentUser && currentUser.progress.ownedPacks) || ["base"];
+    owned.forEach((packId) => {
+      EcoAudio.getCatalogKeys(packId).forEach((key) => {
+        const info = EcoAudio.getSoundInfo(key);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "grid-item-btn";
+        btn.setAttribute("role", "listitem");
+        btn.setAttribute("data-list-item", "");
+        btn.innerHTML = `<span class="grid-item-icon" aria-hidden="true">🔈</span><span>${info.label}</span>` +
+          (packId !== "base" ? `<span class="grid-item-sub">${EcoAudio.PACKS[packId].label}</span>` : "");
+        btn.addEventListener("click", () => playGallerySound(key, info.label));
+        el.galleryList.appendChild(btn);
+      });
+    });
+  }
+
+  async function playGallerySound(key, label) {
+    EcoAudio.unlock();
+    EcoSpeech.speak(`Tocando ${label}.`, { interrupt: true, toLiveRegion: true, assertive: false });
+    await EcoAudio.playSound(key);
+    EcoSpeech.speak(label, {
+      interrupt: true,
+      onEnd: () => {
+        EcoSpeech.speak(`Grafia: ${spellOut(label)}`, { interrupt: true });
+      }
+    });
+  }
+
+  function renderCampaign() {
+    el.campaignList.innerHTML = "";
+    const unlockedLevel = currentUser ? currentUser.progress.unlockedLevel : 1;
+    EcoGame.LevelDefs.forEach((def) => {
+      const locked = def.level > unlockedLevel;
+      const best = currentUser ? currentUser.progress.bestByLevel[def.level] : null;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "grid-item-btn";
+      btn.setAttribute("role", "listitem");
+      btn.setAttribute("data-list-item", "");
+      btn.disabled = locked;
+      const masterTag = def.level === 10 ? " (Mestre)" : "";
+      btn.innerHTML =
+        `<span class="grid-item-icon" aria-hidden="true">${locked ? "🔒" : "🎯"}</span>` +
+        `<span>Nível ${def.level}${masterTag}</span>` +
+        `<span class="grid-item-sub">${def.length} sons</span>` +
+        (locked
+          ? `<span class="lock-pill">Bloqueado</span>`
+          : best
+          ? `<span class="badge-pill">Recorde: ${best.score} pts</span>`
+          : "");
+      btn.setAttribute(
+        "aria-label",
+        `Nível ${def.level}${masterTag}, ${def.length} sons${locked ? ", bloqueado" : best ? `, recorde ${best.score} pontos` : ""}`
+      );
+      if (!locked) {
+        btn.addEventListener("click", () => startGameLevel(def.level));
+      }
+      el.campaignList.appendChild(btn);
+    });
+  }
+
+  function startGameLevel(level) {
+    EcoAudio.unlock();
+    el.gameHeading.textContent = `Nível ${level}`;
+    el.gamePhaseStatus.textContent = "";
+    el.gameCaption.textContent = "";
+    el.timerDisplay.textContent = `${EcoGame.ROUND_SECONDS}s`;
+    el.timerDisplay.classList.remove("is-low");
+    el.answerInput.value = "";
+    el.answerInput.disabled = true;
+    el.btnSubmitAnswer.disabled = true;
+    el.btnReplay.disabled = true;
+    announcedTimeWarnings = new Set();
+    manualPauseActive = false;
+
+    showScreen("game");
+
+    game.startLevel(level, {
+      announceFn: (lvl, def) => announcePhase(lvl, def),
+      playSequenceFn: (sequence, intervalMs) => playSequenceWithCaptions(sequence, intervalMs)
+    });
+  }
+
+  function announcePhase(level, def) {
+    const masterText = level === 10 ? " Nível Mestre! Cadência acelerada." : "";
+    const text = `Nível ${level}. Ouça com atenção.${masterText}`;
+    el.gamePhaseStatus.textContent = text;
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(fallbackHandle);
+        resolve();
+      };
+      const estimatedMs = Math.max(1800, text.length * 90);
+      const fallbackHandle = setTimeout(finish, estimatedMs);
+      EcoSpeech.speak(text, { interrupt: true, onEnd: finish });
+    });
+  }
+
+  async function playSequenceWithCaptions(sequence, intervalMs) {
+    window.__ecoSonoraLastSequence = sequence.map((k) => (EcoAudio.getSoundInfo(k) || {}).label || k);
+    el.gamePhaseStatus.textContent = "Reproduzindo sequência sonora...";
+    await EcoAudio.playSequence(sequence, intervalMs, (index, key) => {
+      const info = EcoAudio.getSoundInfo(key);
+      el.gameCaption.textContent = `🔊 ${info ? info.label : key}`;
+    });
+    el.gameCaption.textContent = "";
+  }
+
+  function handleGameStateChange(state, payload) {
+    const States = EcoGame.States;
+    if (state === States.AWAITING_INPUT) {
+      el.gamePhaseStatus.textContent = "Digite os sons na ordem ouvida e pressione Enter. Vírgula separa cada som; espaço, os derivados-bônus.";
+      EcoSpeech.speak(
+        "Sua vez. Campo de texto. Digite a palavra de cada som, na ordem ouvida, separadas por espaço. " +
+          "Para ganhar bônus de moedas e experiência, separe cada som por vírgula e inclua também uma ou mais " +
+          "palavras relacionadas depois da palavra principal. Veja Como Jogar, no menu, para mais detalhes. " +
+          "Pressione Enter para responder.",
+        { interrupt: true, assertive: true }
+      );
+      el.answerInput.disabled = false;
+      el.btnSubmitAnswer.disabled = false;
+      el.btnReplay.disabled = false;
+      el.timerDisplay.textContent = `${payload.remainingSeconds}s`;
+      el.timerDisplay.classList.remove("is-low");
+      suppressNextFocusAnnounce = el.answerInput;
+      el.answerInput.focus();
+    } else if (state === States.VALIDATING) {
+      el.answerInput.disabled = true;
+      el.btnSubmitAnswer.disabled = true;
+      el.btnReplay.disabled = true;
+      el.gamePhaseStatus.textContent = "Verificando resposta...";
+    } else if (state === States.RESULT) {
+      showResult(payload);
+    }
+  }
+
+  const TIME_WARNING_THRESHOLDS = [15, 10, 5];
+  let announcedTimeWarnings = new Set();
+
+  function handleGameTick(remaining) {
+    el.timerDisplay.textContent = `${remaining}s`;
+    el.timerDisplay.classList.toggle("is-low", remaining <= 10);
+
+    EcoAudio.playClockTick(remaining);
+
+    const crossedNow = TIME_WARNING_THRESHOLDS.filter(
+      (threshold) => remaining <= threshold && !announcedTimeWarnings.has(threshold)
+    );
+    if (crossedNow.length > 0) {
+      crossedNow.forEach((threshold) => announcedTimeWarnings.add(threshold));
+      EcoSpeech.speak(`${remaining} segundos restantes.`, { interrupt: true, toLiveRegion: true, assertive: true });
+    }
+  }
+
+  function handleReplay() {
+    if (!game || game.state !== EcoGame.States.AWAITING_INPUT) return;
+    const outcome = game.requestReplay({ coinsAvailable: currentUser ? currentUser.stats.coins : 0 });
+    if (!outcome.allowed) return;
+
+    el.btnReplay.disabled = true;
+
+    if (outcome.method === "coins") {
+      EcoStorage.spendCoins(outcome.cost);
+      refreshCurrentUser();
+      EcoSpeech.speak(`Repetindo a sequência. ${outcome.cost} moedas usadas.`, { interrupt: true, assertive: true });
+    } else {
+      el.timerDisplay.textContent = `${game.remainingSeconds}s`;
+      EcoSpeech.speak(`Repetindo a sequência. Penalidade de ${outcome.penaltySeconds} segundos aplicada.`, {
+        interrupt: true,
+        assertive: true
+      });
+    }
+
+    game.pauseTimer();
+    el.answerInput.disabled = true;
+    el.btnSubmitAnswer.disabled = true;
+    const replayRunToken = game.runToken;
+    replayInProgress = true;
+
+    playSequenceWithCaptions(game.sequence, game.getLevelDef(game.currentLevel).intervalMs).then(() => {
+      replayInProgress = false;
+      if (game.runToken !== replayRunToken) return;
+      el.answerInput.disabled = false;
+      el.btnSubmitAnswer.disabled = false;
+      el.answerInput.focus();
+      game.resumeTimer();
+    });
+  }
+
+  function quitGame() {
+    if (game) game.reset();
+    manualPauseActive = false;
+    replayInProgress = false;
+    goCampaign();
+    EcoSpeech.speak("Partida encerrada.", { interrupt: true });
+  }
+
+  function toggleManualPause() {
+    EcoSpeech.stop();
+    if (!game || game.state !== EcoGame.States.AWAITING_INPUT) {
+      return;
+    }
+    if (replayInProgress) {
+      EcoSpeech.speak("Aguarde a repetição da sequência terminar antes de pausar.", {
+        interrupt: true,
+        assertive: true
+      });
+      return;
+    }
+    if (manualPauseActive) {
+      manualPauseActive = false;
+      game.resumeTimer();
+      el.answerInput.disabled = false;
+      el.btnSubmitAnswer.disabled = false;
+      el.btnReplay.disabled = false;
+      // Revisão técnica v8.6: sem suprimir o próximo anúncio de foco genérico, o
+      // `.focus()' logo abaixo dispara um `focusin` síncrono que chama
+      // `EcoSpeech.speak(..., {interrupt:true})` para ler o rótulo do campo de
+      // resposta — e esse `interrupt:true` cancela IMEDIATAMENTE a fala "Retomando
+      // a rodada." que acabou de ser iniciada na linha anterior, antes que desse
+      // tempo de ser ouvida. O mesmo padrão já é usado em handleGameStateChange()
+      // para o foco automático no início da fase; faltava aqui.
+      suppressNextFocusAnnounce = el.answerInput;
+      EcoSpeech.speak("Retomando a rodada.", { interrupt: true, assertive: true });
+      el.answerInput.focus();
+    } else {
+      manualPauseActive = true;
+      game.pauseTimer();
+      el.answerInput.disabled = true;
+      el.btnSubmitAnswer.disabled = true;
+      el.btnReplay.disabled = true;
+      EcoSpeech.speak("Rodada pausada e fala cancelada. Pressione F4 ou Escape para continuar.", {
+        interrupt: true,
+        assertive: true
+      });
+    }
+  }
+
+  const GLOBAL_SHORTCUTS_HELP =
+    "Atalhos disponíveis em qualquer tela: F1 repete esta ajuda; F2 anuncia o tempo " +
+    "restante da rodada, quando houver uma em andamento, sem tirar o foco nem apagar o " +
+    "que você já digitou; F3 anuncia seu nível, pontuação, moedas e experiência; F4, ou " +
+    "Escape durante a digitação de uma resposta, pausa o cronômetro e cancela a fala " +
+    "atual — pressione de novo para retomar.";
+
+  function gameScreenHelpText() {
+    const States = EcoGame.States;
+    if (!game || game.state === States.IDLE) {
+      return "Tela de jogo, aguardando o início da fase.";
+    }
+    if (game.state === States.ANNOUNCING) {
+      return `Fase ${game.currentLevel}. Aguarde o anúncio falado do nível.`;
+    }
+    if (game.state === States.PLAYING_SEQUENCE) {
+      return `Fase ${game.currentLevel}. Ouça a sequência de sons com atenção — o campo de resposta ainda está bloqueado.`;
+    }
+    if (game.state === States.AWAITING_INPUT) {
+      return (
+        `Fase ${game.currentLevel}. Digite a palavra de cada som ouvido, na ordem certa, ` +
+        "separadas por espaço. Para ganhar bônus, separe cada som por vírgula e inclua " +
+        "também palavras relacionadas. Pressione Enter para responder. Control esquerda, " +
+        "ou a barra de espaço fora do campo de resposta, repete a sequência uma vez por " +
+        "fase (com custo de moedas ou penalidade de tempo)."
+      );
+    }
+    if (game.state === States.VALIDATING) {
+      return "Sua resposta está sendo verificada, aguarde um instante.";
+    }
+    return "Resultado da rodada na tela. Use Tab para navegar pelos botões disponíveis, como próximo nível, tentar novamente, ver ranking ou voltar ao menu.";
+  }
+
+  function getContextualHelpText(screenId) {
+    switch (screenId) {
+      case "login":
+        return "Tela de entrada. Preencha seu apelido e e-mail para entrar ou criar sua conta, e pressione o botão Entrar.";
+      case "menu":
+        return `Menu principal. ${menuSummaryText()} Use Tab para navegar até Galeria de Sons, Campanha, Ranking, Loja, Configurações ou Como Jogar.`;
+      case "gallery":
+        return "Galeria de sons. Ative um item da lista para ouvir o som, sua pronúncia e a grafia. Use Tab ou as setas para cima e para baixo para navegar.";
+      case "campaign":
+        return "Campanha. Escolha, entre os níveis já liberados, qual fase jogar. Use Tab ou as setas para cima e para baixo para navegar pela lista de níveis.";
+      case "game":
+        return gameScreenHelpText();
+      case "result":
+        return "Resultado da rodada. Use Tab para navegar pelos botões disponíveis.";
+      case "ranking":
+        return `${rankingAnnounceText()}`;
+      case "shop":
+        return `Loja de pacotes de sons. ${shopBalanceText()} Use Tab ou as setas para cima e para baixo para navegar pelos pacotes.`;
+      case "settings":
+        return "Configurações. Ajuste velocidade e tom da voz, vibração, ou reinicie seu progresso.";
+      case "tutorial":
+        return "Como Jogar e Regras. Use Tab ou as setas para cima e para baixo para navegar pelos tópicos explicados.";
+      default:
+        return "Ajuda não disponível para esta tela.";
+    }
+  }
+
+  function speakContextualHelp() {
+    const helpText = `${getContextualHelpText(currentScreenId)} ${GLOBAL_SHORTCUTS_HELP}`;
+    EcoSpeech.speak(helpText, { interrupt: true, toLiveRegion: true, assertive: true });
+  }
+
+  function announceRemainingTime() {
+    const focusedBefore = document.activeElement;
+    const restoreFocusIfNeeded = () => {
+      if (focusedBefore && document.activeElement !== focusedBefore && typeof focusedBefore.focus === "function") {
+        focusedBefore.focus();
+      }
+    };
+
+    if (!game || game.state !== EcoGame.States.AWAITING_INPUT) {
+      EcoSpeech.speak("Nenhuma rodada com cronômetro em andamento no momento.", {
+        interrupt: true,
+        toLiveRegion: true,
+        assertive: true,
+        onEnd: restoreFocusIfNeeded
+      });
+      return;
+    }
+
+    const remaining = game.remainingSecondsNow;
+    EcoSpeech.speak(`Restam ${remaining} segundo${remaining === 1 ? "" : "s"}.`, {
+      interrupt: true,
+      toLiveRegion: true,
+      assertive: true,
+      onEnd: restoreFocusIfNeeded
+    });
+  }
+
+  function announcePlayerStatusPanel() {
+    if (!currentUser) {
+      EcoSpeech.speak("Nenhum jogador conectado no momento.", { interrupt: true, assertive: true });
+      return;
+    }
+    const { stats, progress } = currentUser;
+    const currentLevel = game && game.state !== EcoGame.States.IDLE ? game.currentLevel : progress.unlockedLevel || 1;
+    const text =
+      `Nível ${currentLevel}. Pontuação acumulada de ${stats.totalScore} pontos. ` +
+      `${stats.coins} moeda${stats.coins === 1 ? "" : "s"}. ${stats.xp} pontos de experiência. ` +
+      `Nível de perfil ${stats.playerLevel}.`;
+    EcoSpeech.speak(text, { interrupt: true, toLiveRegion: true, assertive: true });
+  }
+
+  function wireAccessibilityShortcuts() {
+    window.addEventListener("keydown", (event) => {
+      switch (event.key) {
+        case "F1":
+          event.preventDefault();
+          speakContextualHelp();
+          break;
+        case "F2":
+          event.preventDefault();
+          announceRemainingTime();
+          break;
+        case "F3":
+          event.preventDefault();
+          announcePlayerStatusPanel();
+          break;
+        case "F4":
+          event.preventDefault();
+          toggleManualPause();
+          break;
+        default:
+          break;
+      }
+    });
+  }
+
+  function showResult(result) {
+    const willHaveGamesPlayed = (currentUser.stats.gamesPlayed || 0) + 1;
+    if (willHaveGamesPlayed >= 5 && !currentUser.stats.badges.includes("PERSISTENTE")) {
+      result.badgesUnlocked = (result.badgesUnlocked || []).concat(["PERSISTENTE"]);
+    }
+
+    const derivativesSoFar =
+      (Number(currentUser.stats.totalValidDerivatives) || 0) +
+      ((result.derivativeInfo && result.derivativeInfo.totalValidDerivatives) || 0);
+    if (derivativesSoFar >= 50 && !currentUser.stats.badges.includes("VOCABULARIO_AMPLO")) {
+      result.badgesUnlocked = (result.badgesUnlocked || []).concat(["VOCABULARIO_AMPLO"]);
+    }
+
+    const comboAchieved = !!(result.derivativeInfo && result.derivativeInfo.wholeRoundPerfectCombo);
+    let comboRewardPacks = [];
+    let comboRewardGranted = false;
+    if (comboAchieved && currentUser.progress && !currentUser.progress.wholeRoundComboRewardClaimed) {
+      comboRewardGranted = true;
+      const unownedPackIds = Object.keys(EcoAudio.PACKS).filter(
+        (id) => id !== "base" && !currentUser.progress.ownedPacks.includes(id)
+      );
+      comboRewardPacks = unownedPackIds.slice(0, 3);
+      result.score += 200;
+      result.coinsEarned += 50;
+      result.xpEarned += 100;
+    }
+
+    EcoStorage.recordRoundResult(result);
+    if (comboRewardGranted) {
+      EcoStorage.grantFreePacks(comboRewardPacks);
+    }
+    refreshCurrentUser();
+
+    const rankingAfterRound = EcoStorage.getRanking();
+    const myRankIndex = currentUser ? rankingAfterRound.findIndex((entry) => entry.id === currentUser.id) : -1;
+    const topRankPosition = result.success && myRankIndex >= 0 && myRankIndex < 3 ? myRankIndex + 1 : null;
+
+    const sequenceLabels = result.sequence.map((k) => (EcoAudio.getSoundInfo(k) || {}).label || k).join(", ");
+
+    el.resultHeading.textContent = result.success ? "Você venceu!" : "Não foi dessa vez";
+    el.resultHeading.className = result.success ? "result-title-success" : "result-title-fail";
+
+    const reasonText =
+      result.reason === "timeout" ? "O tempo acabou." : result.reason === "wrong" ? "A resposta não bateu com a sequência." : "";
+
+    const badgeNames = result.badgesUnlocked
+      .map((id) => EcoGame.Badges[id] && EcoGame.Badges[id].label)
+      .filter(Boolean);
+
+    const derivativesRow =
+      result.derivativeInfo && result.derivativeInfo.totalValidDerivatives > 0
+        ? `<dt>Derivados válidos</dt><dd>${result.derivativeInfo.totalValidDerivatives} ` +
+          `(bônus: +${result.derivativeBonus.score} pontos, +${result.derivativeBonus.coins} moedas, +${result.derivativeBonus.xp} XP)</dd>`
+        : "";
+
+    const comboRewardText = !comboAchieved
+      ? ""
+      : comboRewardGranted
+      ? comboRewardPacks.length > 0
+        ? `<p>🎉 Combo perfeito em todos os sons da fase! Você ganhou 3 medalhas, um bônus extra ` +
+          `de pontuação e os pacotes ${comboRewardPacks.map((id) => EcoAudio.PACKS[id].label).join(", ")} de graça!</p>`
+        : `<p>🎉 Combo perfeito em todos os sons da fase! Você ganhou 3 medalhas e um bônus extra ` +
+          `de pontuação — como você já possui todos os pacotes da loja, não sobrou nenhum pacote ` +
+          `grátis pra dar, mas o bônus de pontos foi aplicado do mesmo jeito!</p>`
+      : `<p>🎉 Combo perfeito em todos os sons da fase!</p>`;
+
+    const topRankText = topRankPosition
+      ? `<p>🏆 Você está em ${topRankPosition}º lugar no ranking local!</p>`
+      : "";
+
+    el.resultBody.innerHTML = `
+      ${reasonText ? `<p>${reasonText}</p>` : ""}
+      <dl>
+        <dt>Nível</dt><dd>${result.level}</dd>
+        <dt>Pontuação</dt><dd>${result.score}</dd>
+        <dt>Moedas ganhas</dt><dd>${result.coinsEarned}</dd>
+        <dt>XP ganho</dt><dd>${result.xpEarned}</dd>
+        <dt>Tempo restante</dt><dd>${result.remainingSeconds}s</dd>
+        ${derivativesRow}
+        <dt>Sequência correta</dt><dd>${sequenceLabels}</dd>
+      </dl>
+      ${comboRewardText}
+      ${topRankText}
+      ${badgeNames.length ? `<p>🏅 Conquista${badgeNames.length > 1 ? "s" : ""} desbloqueada${badgeNames.length > 1 ? "s" : ""}: ${badgeNames.join(", ")}</p>` : ""}
+    `;
+
+    el.resultActions.innerHTML = "";
+    const addBtn = (label, primary, onClick) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = primary ? "btn btn-primary" : "btn btn-secondary";
+      b.textContent = label;
+      b.addEventListener("click", onClick);
+      el.resultActions.appendChild(b);
+    };
+
+    if (result.success && !result.isFinalLevel) {
+      addBtn("Próximo nível", true, () => startGameLevel(result.level + 1));
+    }
+    addBtn("Tentar novamente", !result.success, () => startGameLevel(result.level));
+    addBtn("Ver ranking", false, goRanking);
+    addBtn("Voltar ao menu", false, () => goMenu());
+
+    showScreen("result");
+
+    if (result.success) {
+      EcoAudio.playVictoryChord();
+      setTimeout(() => {
+        const finalText = result.isFinalLevel
+          ? `Parabéns! Você completou a Campanha inteira no nível Mestre! Pontuação ${result.score}.`
+          : `Nível ${result.level} concluído! Pontuação ${result.score}. ${result.remainingSeconds} segundos restantes.`;
+        EcoSpeech.speak(finalText, {
+          interrupt: true,
+          assertive: true,
+          onEnd: () => {
+            const extraAnnouncements = [];
+            if (result.derivativeInfo && result.derivativeInfo.totalValidDerivatives > 0) {
+              extraAnnouncements.push(
+                `Você digitou ${result.derivativeInfo.totalValidDerivatives} derivado` +
+                  `${result.derivativeInfo.totalValidDerivatives > 1 ? "s" : ""} válido` +
+                  `${result.derivativeInfo.totalValidDerivatives > 1 ? "s" : ""}, ganhando ${result.derivativeBonus.score} pontos, ` +
+                  `${result.derivativeBonus.coins} moedas e ${result.derivativeBonus.xp} XP extras de bônus.`
+              );
+            }
+            if (comboAchieved) {
+              if (comboRewardGranted && comboRewardPacks.length > 0) {
+                const packNames = comboRewardPacks.map((id) => EcoAudio.PACKS[id].label).join(", ");
+                extraAnnouncements.push(
+                  `Combo perfeito em todos os sons da fase! Você ganhou três medalhas, um bônus extra de pontuação, e os pacotes de sons ${packNames}, de graça!`
+                );
+              } else if (comboRewardGranted) {
+                extraAnnouncements.push(
+                  "Combo perfeito em todos os sons da fase! Você ganhou três medalhas e um bônus extra de pontuação. " +
+                    "Como você já possui todos os pacotes da loja, não sobrou nenhum pacote grátis pra dar."
+                );
+              } else {
+                extraAnnouncements.push("Combo perfeito em todos os sons da fase!");
+              }
+            }
+            if (topRankPosition) {
+              extraAnnouncements.push(`Você está em ${topRankPosition}º lugar no ranking local!`);
+            }
+
+            const speakNext = (index) => {
+              if (index >= extraAnnouncements.length) return;
+              EcoSpeech.speak(extraAnnouncements[index], {
+                interrupt: index === 0,
+                assertive: true,
+                onEnd: () => speakNext(index + 1)
+              });
+            };
+            speakNext(0);
+          }
+        });
+      }, 500);
+    } else {
+      EcoAudio.playErrorSting();
+      setTimeout(() => {
+        EcoSpeech.speak("Errou!", {
+          interrupt: true,
+          assertive: true,
+          onEnd: () => {
+            EcoSpeech.speak(`${reasonText} A sequência correta era: ${sequenceLabels}.`, { interrupt: true });
+          }
+        });
+      }, 900);
+    }
+  }
+
+  function renderRanking() {
+    const entries = EcoStorage.getRanking();
+    el.rankingBody.innerHTML = "";
+    entries.forEach((entry, index) => {
+      const tr = document.createElement("tr");
+      const isMe = currentUser && entry.id === currentUser.id;
+      if (isMe) tr.className = "ranking-row-me";
+      tr.tabIndex = 0;
+      tr.setAttribute("data-list-item", "");
+      tr.setAttribute(
+        "aria-label",
+        `${index + 1}º lugar${isMe ? ", você" : ""}. ${entry.nickname}. Nível máximo ${entry.maxLevelReached}. ` +
+          `Pontuação total ${entry.totalScore}. Tempo médio ${formatTime(entry.avgTimeMs)}.`
+      );
+      tr.innerHTML = `
+        <td>${index + 1}º</td>
+        <td>${entry.nickname}${isMe ? " (você)" : ""}</td>
+        <td>${entry.maxLevelReached}</td>
+        <td>${entry.totalScore}</td>
+        <td>${formatTime(entry.avgTimeMs)}</td>
+      `;
+      el.rankingBody.appendChild(tr);
+    });
+    if (entries.length === 0) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="5">Ainda não há partidas registradas.</td>`;
+      el.rankingBody.appendChild(tr);
+    }
+  }
+
+  function renderShop() {
+    el.shopBalance.textContent = shopBalanceText();
+    el.shopList.innerHTML = "";
+    Object.keys(EcoAudio.PACKS)
+      .filter((id) => id !== "base")
+      .forEach((packId) => {
+        const pack = EcoAudio.PACKS[packId];
+        const owned = currentUser.progress.ownedPacks.includes(packId);
+        const canAfford = currentUser.stats.coins >= pack.cost;
+
+        const soundNames = EcoAudio.getCatalogKeys(packId)
+          .map((k) => EcoAudio.getSoundInfo(k).label)
+          .join(", ");
+
+        const statusText = owned
+          ? "adquirido"
+          : canAfford
+          ? `custa ${pack.cost} moedas`
+          : `custa ${pack.cost} moedas, moedas insuficientes`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "grid-item-btn" + (owned ? " pack-owned" : "");
+        btn.setAttribute("role", "listitem");
+        btn.setAttribute("data-list-item", "");
+        btn.disabled = owned || !canAfford;
+        btn.setAttribute("aria-label", `${pack.label}. Sons inclusos: ${soundNames}. ${statusText}.`);
+        btn.innerHTML = `
+          <span class="grid-item-icon" aria-hidden="true">${owned ? "✅" : "🛍️"}</span>
+          <span>${pack.label}</span>
+          <span class="grid-item-sub">${soundNames}</span>
+          <span class="grid-item-sub">${owned ? "Adquirido" : `${pack.cost} moedas`}</span>
+        `;
+        if (!owned && canAfford) {
+          btn.addEventListener("click", () => buyPack(packId, pack.cost, pack.label));
+        }
+
+        el.shopList.appendChild(btn);
+      });
+  }
+
+  function buyPack(packId, cost, label) {
+    const ok = EcoStorage.buyPack(packId, cost);
+    refreshCurrentUser();
+    if (ok) {
+      EcoSpeech.speak(`Pacote ${label} adquirido!`, { interrupt: true, assertive: true });
+    } else {
+      EcoSpeech.speak("Moedas insuficientes para essa compra.", { interrupt: true, assertive: true });
+    }
+    renderShop();
+  }
+
+  function renderSettings() {
+    const s = currentUser.settings;
+    el.settingRate.value = s.rate;
+    el.rateValue.textContent = Number(s.rate).toFixed(1);
+    el.settingPitch.value = s.pitch;
+    el.pitchValue.textContent = Number(s.pitch).toFixed(1);
+    el.settingVibration.checked = !!s.vibration;
+    el.resetConfirmRow.hidden = true;
+  }
+
+  function wireSettingsEvents() {
+    el.settingRate.addEventListener("input", () => {
+      el.rateValue.textContent = Number(el.settingRate.value).toFixed(1);
+      EcoSpeech.setRate(el.settingRate.value);
+    });
+    el.settingRate.addEventListener("change", () => {
+      EcoStorage.saveSettings({ rate: Number(el.settingRate.value) });
+      refreshCurrentUser();
+      EcoSpeech.speak(`Velocidade da voz: ${Number(el.settingRate.value).toFixed(1)}`, { interrupt: true, assertive: false });
+    });
+
+    el.settingPitch.addEventListener("input", () => {
+      el.pitchValue.textContent = Number(el.settingPitch.value).toFixed(1);
+      EcoSpeech.setPitch(el.settingPitch.value);
+    });
+    el.settingPitch.addEventListener("change", () => {
+      EcoStorage.saveSettings({ pitch: Number(el.settingPitch.value) });
+      refreshCurrentUser();
+      EcoSpeech.speak(`Tom da voz: ${Number(el.settingPitch.value).toFixed(1)}`, { interrupt: true, assertive: false });
+    });
+
+    el.btnTestVoice.addEventListener("click", () => {
+      EcoSpeech.speak("Esta é a velocidade e o tom atuais da voz do Eco Sonora.", { interrupt: true });
+    });
+
+    el.settingVibration.addEventListener("change", () => {
+      EcoAudio.setVibrationEnabled(el.settingVibration.checked);
+      EcoStorage.saveSettings({ vibration: el.settingVibration.checked });
+      refreshCurrentUser();
+      EcoSpeech.speak(`Vibração ${el.settingVibration.checked ? "ativada" : "desativada"}`, {
+        interrupt: true,
+        assertive: false
+      });
+      if (el.settingVibration.checked) EcoAudio.vibrate([30]);
+    });
+  }
+
+  function wireGlobalEvents() {
+    el.loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!el.loginForm.reportValidity()) return;
+      EcoAudio.unlock();
+      const nickname = el.inputNickname.value.trim();
+      const email = el.inputEmail.value.trim();
+      currentUser = EcoStorage.loginOrCreateUser(nickname, email);
+      applyUserSettingsToManagers(currentUser);
+      updateHeaderInfo();
+      goMenu(`Bem-vindo, ${currentUser.nickname}!`);
+    });
+
+    el.answerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!game || game.state !== EcoGame.States.AWAITING_INPUT) return;
+      const value = el.answerInput.value;
+      if (!value || !value.trim()) {
+        EcoSpeech.speak("Campo vazio. Digite os sons ouvidos antes de enviar.", {
+          interrupt: true,
+          assertive: true
+        });
+        el.answerInput.focus();
+        return;
+      }
+      game.submitAnswer(value);
+    });
+
+    document.addEventListener("click", (e) => {
+      const actionEl = e.target.closest("[data-action]");
+      if (!actionEl) return;
+      const action = actionEl.dataset.action;
+
+      switch (action) {
+        case "go-gallery":
+          goGallery();
+          break;
+        case "go-campaign":
+          goCampaign();
+          break;
+        case "go-ranking":
+          goRanking();
+          break;
+        case "go-shop":
+          goShop();
+          break;
+        case "go-settings":
+          goSettings();
+          break;
+        case "go-tutorial":
+          goTutorial();
+          break;
+        case "back-menu":
+          goMenu();
+          break;
+        case "logout":
+          EcoStorage.logout();
+          currentUser = null;
+          updateHeaderInfo();
+          goLogin("Você saiu. Entre novamente com seu apelido e e-mail.");
+          break;
+        case "replay":
+          handleReplay();
+          break;
+        case "quit-game":
+          quitGame();
+          break;
+        case "reset-progress-ask":
+          el.resetConfirmRow.hidden = false;
+          el.resetConfirmRow.querySelector("button").focus();
+          EcoSpeech.speak("Tem certeza que deseja reiniciar seu progresso?", { interrupt: true, assertive: true });
+          break;
+        case "reset-progress-confirm":
+          EcoStorage.resetCurrentUserProgress();
+          refreshCurrentUser();
+          el.resetConfirmRow.hidden = true;
+          EcoSpeech.speak("Progresso reiniciado.", { interrupt: true, assertive: true });
+          break;
+        case "reset-progress-cancel":
+          el.resetConfirmRow.hidden = true;
+          document.querySelector('[data-action="reset-progress-ask"]').focus();
+          break;
+        default:
+          break;
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (currentScreenId === "game" && game && game.state === EcoGame.States.AWAITING_INPUT) {
+          toggleManualPause();
+          return;
+        }
+        if (currentScreenId === "game") {
+          quitGame();
+        } else if (!["login", "menu"].includes(currentScreenId)) {
+          goMenu();
+        }
+        return;
+      }
+
+      if (!game || game.state !== EcoGame.States.AWAITING_INPUT) return;
+      const focusIsAnswerInput = document.activeElement === el.answerInput;
+      const key = e.key.toLowerCase();
+
+      if (e.key === "Control" && e.location === 1) {
+        if (!e.repeat) {
+          e.preventDefault();
+          handleReplay();
+        }
+      } else if (key === " " && !focusIsAnswerInput) {
+        e.preventDefault();
+        handleReplay();
+      }
+    });
+
+    wireSettingsEvents();
+  }
+
+  function registerServiceWorker() {
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("[EcoSonora] Service worker não registrado:", err.message);
+        });
+      });
+    }
+  }
+
+  function wireVoiceDiagnostic() {
+    EcoSpeech.onDiagnostic((result) => {
+      if (result.hasVoices) return;
+
+      const message = result.supported
+        ? "Aviso: não foi encontrada nenhuma voz de leitura instalada neste navegador ou " +
+          "dispositivo. A narração embutida do jogo pode ficar em silêncio mesmo com tudo " +
+          "funcionando corretamente. Enquanto isso, use um leitor de tela externo, como NVDA, " +
+          "JAWS, TalkBack ou VoiceOver, ou tente abrir o jogo em outro navegador ou dispositivo " +
+          "que tenha uma voz em português instalada."
+        : "Aviso: este navegador não tem suporte à leitura de tela embutida. Use um leitor de " +
+          "tela externo, como NVDA, JAWS, TalkBack ou VoiceOver, para jogar.";
+
+      console.warn("[EcoSonora]", message);
+
+      if (el.voiceWarning) {
+        el.voiceWarning.textContent = message;
+        el.voiceWarning.hidden = false;
+      }
+
+      EcoSpeech.speak(message, { interrupt: true, toLiveRegion: true, assertive: true });
+    });
+  }
+
+  let hasWarnedSaveError = false;
+  function wireStorageDiagnostic() {
+    EcoStorage.onSaveError(() => {
+      if (hasWarnedSaveError) return;
+      hasWarnedSaveError = true;
+
+      const message =
+        "Aviso: não foi possível salvar seu progresso neste navegador. O armazenamento " +
+        "pode estar cheio ou bloqueado, por exemplo em uma janela de navegação privada. " +
+        "Suas moedas, XP e conquistas desta sessão podem não ser salvos.";
+
+      console.warn("[EcoSonora]", message);
+      if (el.voiceWarning) {
+        el.voiceWarning.textContent = message;
+        el.voiceWarning.hidden = false;
+      }
+      EcoSpeech.speak(message, { interrupt: true, toLiveRegion: true, assertive: true });
+    });
+  }
+
+  function wireGameFocusFallback() {
+    const gameScreen = document.querySelector('[data-screen="game"]');
+    if (!gameScreen) return;
+    gameScreen.addEventListener("click", (e) => {
+      if (!game || game.state !== EcoGame.States.AWAITING_INPUT) return;
+      if (document.activeElement === el.answerInput) return;
+      if (e.target.closest("button")) return;
+      el.answerInput.focus();
+    });
+  }
+
+  function init() {
+    cacheElements();
+
+    EcoSpeech.init({
+      liveRegionEl: document.getElementById("live-region"),
+      statusRegionEl: document.getElementById("status-region")
+    });
+    wireVoiceDiagnostic();
+    wireStorageDiagnostic();
+
+    game = new EcoGame({
+      getSoundKeys: getAvailableSoundKeys,
+      onStateChange: handleGameStateChange,
+      onTick: handleGameTick
+    });
+
+    wireGlobalEvents();
+    wireAccessibilityShortcuts();
+    wireFocusAnnouncements();
+    wireTypingEcho();
+    wireListArrowNavigation();
+    wireGameFocusFallback();
+    registerServiceWorker();
+
+    currentUser = EcoStorage.getCurrentUser();
+    if (currentUser) {
+      applyUserSettingsToManagers(currentUser);
+      updateHeaderInfo();
+      goMenu(`Bem-vindo de volta, ${currentUser.nickname}!`);
+    } else {
+      showScreen("login", { announce: "Bem-vindo ao Eco Sonora. Preencha seu apelido e e-mail para entrar." });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
