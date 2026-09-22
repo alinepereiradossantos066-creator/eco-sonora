@@ -1,0 +1,41 @@
+{
+  "name": "Eco Sonora - Treino Auditivo e Cognitivo",
+  "short_name": "Eco Sonora",
+  "description": "Jogo acessível de treino de memória auditiva, coordenação motora e agilidade, feito para pessoas com deficiência visual e público geral.",
+  "id": "/eco-sonora/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "categories": ["games", "accessibility", "education"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

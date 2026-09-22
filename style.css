@@ -1,0 +1,572 @@
+/* ==========================================================
+   style.css — Eco Sonora
+   Tema escuro de alto contraste, tipografia grande e legível,
+   layout fluido/responsivo e foco de teclado sempre muito visível.
+   ========================================================== */
+
+:root {
+  --bg: #0b0d12;
+  --bg-elevated: #161a22;
+  --bg-elevated-2: #1f2530;
+  --text: #f5f6f8;
+  --text-muted: #c7cbd4;
+  --accent: #ffc400;       /* dourado — alto contraste sobre fundo escuro */
+  --accent-contrast: #1a1300;
+  --accent-2: #4ecdc4;     /* ciano — ações secundárias */
+  --danger: #ff6b6b;
+  --danger-contrast: #2a0000;
+  --success: #7ee787;
+  --focus-ring: #ffe58a;
+  --radius: 0.9rem;
+  --max-width: 42rem;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: clamp(16px, 1.4vw + 12px, 19px);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.55;
+  display: flex;
+  flex-direction: column;
+}
+
+h1, h2, h3 {
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.1rem);
+  margin: 0 0 0.75rem;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+/* ---------- Utilidades de acessibilidade ---------- */
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  font-weight: 700;
+  z-index: 100;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* Foco de teclado extremamente visível, em toda a aplicação */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: 0.35rem;
+}
+
+/* ---------- Layout geral ---------- */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid #2a3140;
+}
+
+.app-brand {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.header-player-info {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+.voice-warning {
+  background: var(--danger);
+  color: var(--danger-contrast);
+  font-weight: 700;
+  padding: 0.85rem 1.25rem;
+  text-align: center;
+}
+
+main#main-content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.app-footer {
+  padding: 1rem 1.25rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  border-top: 1px solid #2a3140;
+}
+
+.screen-intro {
+  color: var(--text-muted);
+  max-width: 38rem;
+}
+
+/* ---------- Formulários ---------- */
+
+.field {
+  margin-bottom: 1.25rem;
+}
+
+label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.field-hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+input[type="text"],
+input[type="email"] {
+  width: 100%;
+  font-size: 1.05rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.6rem;
+  border: 2px solid #3a4254;
+  background: var(--bg-elevated-2);
+  color: var(--text);
+}
+
+input[type="text"]:disabled,
+input[type="email"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.field-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.field-checkbox input {
+  width: 1.3rem;
+  height: 1.3rem;
+  accent-color: var(--accent);
+}
+
+.field-checkbox label {
+  margin: 0;
+  font-weight: 500;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid #2a3140;
+  margin: 1.75rem 0;
+}
+
+/* ---------- Botões ---------- */
+
+.btn {
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 0.7rem;
+  border: 2px solid transparent;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible {
+  background: #ffd23f;
+}
+
+.btn-primary:disabled {
+  background: #5a5136;
+  color: #9a9583;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: var(--bg-elevated-2);
+  color: var(--text);
+  border-color: #3a4254;
+}
+
+.btn-secondary:hover,
+.btn-secondary:focus-visible {
+  background: #2a3244;
+}
+
+.btn-tertiary {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: #3a4254;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: var(--danger-contrast);
+}
+
+.btn-large {
+  width: 100%;
+  font-size: 1.15rem;
+  padding: 1rem;
+}
+
+.btn-large,
+.btn-menu {
+  width: 100%;
+}
+
+.btn + .btn {
+  margin-left: 0;
+}
+
+/* ---------- Menu principal ---------- */
+
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.btn-menu {
+  text-align: left;
+  background: var(--bg-elevated);
+  border-color: #2a3140;
+  font-size: 1.05rem;
+  padding: 1rem 1.1rem;
+}
+
+.btn-menu:hover,
+.btn-menu:focus-visible {
+  background: var(--bg-elevated-2);
+  border-color: var(--accent);
+}
+
+/* ---------- Grades (galeria / campanha / loja) ---------- */
+
+.sound-grid,
+.level-grid,
+.pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.grid-item-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: var(--bg-elevated);
+  border: 2px solid #2a3140;
+  border-radius: var(--radius);
+  padding: 1rem 0.6rem;
+  color: var(--text);
+  font-weight: 700;
+  min-height: 5.5rem;
+  cursor: pointer;
+  text-align: center;
+}
+
+.grid-item-btn:hover,
+.grid-item-btn:focus-visible {
+  border-color: var(--accent);
+  background: var(--bg-elevated-2);
+}
+
+.grid-item-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Tutorial / Regras ---------- */
+
+.tutorial-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.tutorial-item {
+  background: var(--bg-elevated);
+  border: 2px solid #2a3140;
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  cursor: pointer;
+}
+
+.tutorial-item:hover,
+.tutorial-item:focus-visible {
+  border-color: var(--accent);
+  background: var(--bg-elevated-2);
+}
+
+.tutorial-item h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.tutorial-item p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.grid-item-icon {
+  font-size: 1.6rem;
+}
+
+.grid-item-sub {
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.badge-pill {
+  display: inline-block;
+  background: var(--accent-2);
+  color: #04211f;
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  margin-top: 0.2rem;
+}
+
+.lock-pill {
+  display: inline-block;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+/* ---------- Tela de jogo ---------- */
+
+.game-phase-status {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent);
+  min-height: 1.6em;
+}
+
+.game-caption {
+  min-height: 1.4em;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.timer-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.timer-label {
+  color: var(--text-muted);
+}
+
+.timer-display {
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-display.is-low {
+  color: var(--danger);
+}
+
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+/* ---------- Resultado ---------- */
+
+#result-body {
+  background: var(--bg-elevated);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+#result-body dl {
+  margin: 0.75rem 0 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.9rem;
+}
+
+#result-body dt {
+  color: var(--text-muted);
+}
+
+#result-body dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.result-title-success {
+  color: var(--success);
+}
+
+.result-title-fail {
+  color: var(--danger);
+}
+
+/* ---------- Ranking ---------- */
+
+#ranking-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 1.25rem;
+}
+
+.ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 30rem;
+}
+
+.ranking-table th,
+.ranking-table td {
+  text-align: left;
+  padding: 0.6rem 0.7rem;
+  border-bottom: 1px solid #2a3140;
+}
+
+.ranking-table th {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ranking-table tbody tr {
+  cursor: default;
+}
+
+.ranking-table tbody tr:hover,
+.ranking-table tbody tr:focus-visible {
+  background: var(--bg-elevated-2);
+}
+
+.ranking-row-me {
+  background: rgba(255, 196, 0, 0.12);
+}
+
+/* ---------- Loja ---------- */
+
+.pack-owned {
+  border-color: var(--success) !important;
+}
+
+/* ---------- Confirmação inline (reset de progresso) ---------- */
+
+.confirm-row {
+  margin-top: 0.75rem;
+  padding: 1rem;
+  background: var(--bg-elevated);
+  border: 2px solid var(--danger);
+  border-radius: var(--radius);
+}
+
+.confirm-row .btn {
+  margin-top: 0.6rem;
+  margin-right: 0.5rem;
+}
+
+/* ---------- Telas: mostrar/ocultar ---------- */
+
+.screen[hidden] {
+  display: none;
+}
+
+/* ---------- Responsividade ---------- */
+
+@media (min-width: 30rem) {
+  .game-actions .btn,
+  #result-actions .btn {
+    flex: 0 0 auto;
+  }
+}
+
+@media (max-width: 26rem) {
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Usuários que preferem menos movimento: nada aqui depende de animação,
+   mas garantimos que nenhuma transição futura ignore essa preferência. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
