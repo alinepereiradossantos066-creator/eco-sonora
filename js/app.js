@@ -16,6 +16,7 @@
 
   let manualPauseActive = false;
   let replayInProgress = false;
+  let galleryPlayToken = 0;
 
   const el = {};
 
@@ -346,8 +347,13 @@
 
   async function playGallerySound(key, label) {
     EcoAudio.unlock();
-    EcoSpeech.speak(`Tocando ${label}.`, { interrupt: true, toLiveRegion: true, assertive: false });
+    // Cliques rápidos seguidos: só o mais recente toca (a fala anterior é
+    // interrompida e o som dela não deve sair por cima da nova fala).
+    const myToken = ++galleryPlayToken;
+    await speakBeforeSounds(`Tocando ${label}.`);
+    if (myToken !== galleryPlayToken) return;
     await EcoAudio.playSound(key);
+    if (myToken !== galleryPlayToken) return;
     EcoSpeech.speak(label, {
       interrupt: true,
       onEnd: () => {
@@ -411,32 +417,61 @@
     });
   }
 
-  function announcePhase(level, def) {
-    const masterText = level === 10 ? " Nível Mestre! Cadência acelerada." : "";
-    const text = `Nível ${level}. Ouça com atenção.${masterText}`;
-    el.gamePhaseStatus.textContent = text;
+  // Pausa de silêncio entre o fim de uma fala e o início dos sons do jogo.
+  const SPEECH_TO_SOUND_GAP_MS = 400;
+
+  /**
+   * Fala um aviso que antecede sons do jogo e só resolve depois que a fala
+   * terminou (mais uma pequena pausa), para que a voz nunca fique por cima
+   * dos sons. O aviso não vai para a região aria-live quando há voz no
+   * navegador: um leitor de tela externo o leria no seu próprio ritmo,
+   * possivelmente já com os sons tocando.
+   */
+  function speakBeforeSounds(text, opts = {}) {
     return new Promise((resolve) => {
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
         clearTimeout(fallbackHandle);
-        resolve();
+        setTimeout(resolve, SPEECH_TO_SOUND_GAP_MS);
       };
-      const estimatedMs = Math.max(1800, text.length * 90);
+      // Rede de segurança caso o navegador nunca dispare onend/onerror: estimativa
+      // folgada, proporcional ao texto e à velocidade de voz configurada. (O limite
+      // antigo, bem mais curto, liberava os sons com a voz ainda falando.)
+      const rate = Math.max(0.5, EcoSpeech.getRate() || 1);
+      const estimatedMs = Math.max(3000, (text.length * 110) / rate) + 1500;
       const fallbackHandle = setTimeout(finish, estimatedMs);
-      EcoSpeech.speak(text, { interrupt: true, onEnd: finish });
+      EcoSpeech.speak(text, { interrupt: true, toLiveRegion: !EcoSpeech.hasVoices(), ...opts }).then(finish);
     });
+  }
+
+  /** Liga/desliga o anúncio automático (aria-live) da linha de status da partida. */
+  function setPhaseStatusLive(live) {
+    el.gamePhaseStatus.setAttribute("aria-live", live ? "polite" : "off");
+    if (live) el.gamePhaseStatus.setAttribute("role", "status");
+    else el.gamePhaseStatus.removeAttribute("role");
+  }
+
+  function announcePhase(level, def) {
+    const masterText = level === 10 ? " Nível Mestre! Cadência acelerada." : "";
+    const text = `Nível ${level}. Ouça com atenção.${masterText}`;
+    setPhaseStatusLive(false);
+    el.gamePhaseStatus.textContent = text;
+    return speakBeforeSounds(text);
   }
 
   async function playSequenceWithCaptions(sequence, intervalMs) {
     window.__ecoSonoraLastSequence = sequence.map((k) => (EcoAudio.getSoundInfo(k) || {}).label || k);
+    // Status só visual durante os sons — o leitor de tela não deve anunciá-lo por cima deles.
+    setPhaseStatusLive(false);
     el.gamePhaseStatus.textContent = "Reproduzindo sequência sonora...";
     await EcoAudio.playSequence(sequence, intervalMs, (index, key) => {
       const info = EcoAudio.getSoundInfo(key);
       el.gameCaption.textContent = `🔊 ${info ? info.label : key}`;
     });
     el.gameCaption.textContent = "";
+    setPhaseStatusLive(true);
   }
 
   function handleGameStateChange(state, payload) {
@@ -492,16 +527,14 @@
 
     el.btnReplay.disabled = true;
 
+    let replayText;
     if (outcome.method === "coins") {
       EcoStorage.spendCoins(outcome.cost);
       refreshCurrentUser();
-      EcoSpeech.speak(`Repetindo a sequência. ${outcome.cost} moedas usadas.`, { interrupt: true, assertive: true });
+      replayText = `Repetindo a sequência. ${outcome.cost} moedas usadas.`;
     } else {
       el.timerDisplay.textContent = `${game.remainingSeconds}s`;
-      EcoSpeech.speak(`Repetindo a sequência. Penalidade de ${outcome.penaltySeconds} segundos aplicada.`, {
-        interrupt: true,
-        assertive: true
-      });
+      replayText = `Repetindo a sequência. Penalidade de ${outcome.penaltySeconds} segundos aplicada.`;
     }
 
     game.pauseTimer();
@@ -510,14 +543,20 @@
     const replayRunToken = game.runToken;
     replayInProgress = true;
 
-    playSequenceWithCaptions(game.sequence, game.getLevelDef(game.currentLevel).intervalMs).then(() => {
-      replayInProgress = false;
-      if (game.runToken !== replayRunToken) return;
-      el.answerInput.disabled = false;
-      el.btnSubmitAnswer.disabled = false;
-      el.answerInput.focus();
-      game.resumeTimer();
-    });
+    // Só começa a tocar depois que o aviso falado terminar, para não sobrepor voz e sons.
+    speakBeforeSounds(replayText, { assertive: true })
+      .then(() => {
+        if (game.runToken !== replayRunToken) return;
+        return playSequenceWithCaptions(game.sequence, game.getLevelDef(game.currentLevel).intervalMs);
+      })
+      .then(() => {
+        replayInProgress = false;
+        if (game.runToken !== replayRunToken) return;
+        el.answerInput.disabled = false;
+        el.btnSubmitAnswer.disabled = false;
+        el.answerInput.focus();
+        game.resumeTimer();
+      });
   }
 
   function quitGame() {

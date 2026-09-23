@@ -13,7 +13,7 @@
  *                assets estáticos, com atualização em segundo plano.
  */
 
-const CACHE_VERSION = "eco-sonora-v1";
+const CACHE_VERSION = "eco-sonora-v2";
 const CACHE_NAME = `eco-sonora-cache-${CACHE_VERSION}`;
 
 const APP_SHELL = [

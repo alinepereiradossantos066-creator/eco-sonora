@@ -2,8 +2,8 @@
  * audio-manager.js — Motor de áudio 100% sintético (Web Audio API)
  * ------------------------------------------------------------
  * O projeto não usa nenhum arquivo de áudio externo (para não
- * depender de licenciamento, download ou servidor). TODOS os 180
- * sons do catálogo (20 sons base + 16 pacotes de 10 sons cada) são
+ * depender de licenciamento, download ou servidor). TODOS os 170
+ * sons do catálogo (10 sons base + 16 pacotes de 10 sons cada) são
  * GERADOS em tempo real por osciladores, ruído filtrado e envelopes
  * de volume, à moda de um pequeno sintetizador. São, portanto,
  * representações estilizadas dos sons (uma aproximação
@@ -645,8 +645,8 @@ const EcoAudio = (() => {
 
   // ----------------------------------------------------------------
   // Catálogo de sons — cada função recebe (c, startTime) e retorna a
-  // duração total em segundos. 19 entradas legadas (síntese exclusiva,
-  // sem mudança desde a v6/v7) + 161 entradas novas (v8, geradas pelas
+  // duração total em segundos. Entradas legadas (síntese exclusiva,
+  // sem mudança desde a v6/v7) + entradas novas (v8, geradas pelas
   // famílias de síntese paramétricas acima).
   // ----------------------------------------------------------------
 
@@ -676,65 +676,6 @@ const EcoAudio = (() => {
           });
         }
         return 1.4;
-      }
-    },
-    vento: {
-      label: "Vento",
-      pack: "base",
-      duration: 1.6,
-      play(c, t) {
-        // Duas bandas de ruído com filtros e LFOs independentes (frequências e
-        // velocidades diferentes) soam bem menos mecânicas que uma única banda —
-        // mais parecido com rajadas de vento reais, que nunca são uniformes.
-        [
-          { baseFreq: 500, lfoRate: 1.3, lfoDepth: 350, gain: 0.2 },
-          { baseFreq: 900, lfoRate: 0.7, lfoDepth: 220, gain: 0.1 }
-        ].forEach(({ baseFreq, lfoRate, lfoDepth, gain }) => {
-          const src = c.createBufferSource();
-          src.buffer = makeNoiseBuffer(1.6);
-          const filter = c.createBiquadFilter();
-          filter.type = "bandpass";
-          filter.Q.value = 0.8;
-          filter.frequency.setValueAtTime(baseFreq, t);
-          const lfo = c.createOscillator();
-          const lfoGain = c.createGain();
-          lfo.frequency.value = lfoRate;
-          lfoGain.gain.value = lfoDepth;
-          lfo.connect(lfoGain);
-          lfoGain.connect(filter.frequency);
-          const g = c.createGain();
-          src.connect(filter);
-          filter.connect(g);
-          g.connect(c.destination);
-          envelopeGain(g, { at: t, attack: 0.2, sustain: 0.9, decay: 0.5, peak: gain });
-          lfo.start(t);
-          src.start(t);
-          lfo.stop(t + 1.6);
-          src.stop(t + 1.6);
-        });
-        return 1.6;
-      }
-    },
-    tambor: {
-      label: "Tambor",
-      pack: "base",
-      duration: 0.5,
-      play(c, t) {
-        playTone(c, { freq: 140, freqEnd: 55, type: "sine", start: t, duration: 0.3, gain: 0.6 });
-        playTone(c, { freq: 210, freqEnd: 80, type: "triangle", start: t, duration: 0.22, gain: 0.15 });
-        // Estalo do bastão + ressonância do corpo/casco do tambor.
-        playFilteredNoise(c, {
-          start: t,
-          duration: 0.07,
-          filterType: "lowpass",
-          freq: 1400,
-          gain: 0.32,
-          attack: 0.001,
-          sustainRatio: 0.15,
-          decayRatio: 0.6
-        });
-        playFilteredNoise(c, { start: t, duration: 0.18, filterType: "bandpass", freq: 250, Q: 3, gain: 0.12 });
-        return 0.5;
       }
     },
     sino: {
@@ -860,47 +801,6 @@ const EcoAudio = (() => {
         return 2.0;
       }
     },
-    porta: {
-      label: "Porta",
-      pack: "base",
-      duration: 1.1,
-      play(c, t) {
-        const osc = c.createOscillator();
-        const g = c.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(180, t);
-        osc.frequency.linearRampToValueAtTime(230 + randRange(-8, 8), t + 0.22);
-        osc.frequency.linearRampToValueAtTime(200 + randRange(-8, 8), t + 0.4);
-        osc.frequency.linearRampToValueAtTime(245 + randRange(-8, 8), t + 0.58);
-        osc.frequency.linearRampToValueAtTime(170, t + 0.75);
-        // Filtro ressonante (bandpass com Q alto) em vez de um passa-baixa simples:
-        // é isso que dá o timbre de "rangido de dobradiça", não só um zumbido grave.
-        const filter = c.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.Q.value = 4;
-        filter.frequency.value = 900;
-        osc.connect(filter);
-        filter.connect(g);
-        g.connect(c.destination);
-        envelopeGain(g, { at: t, attack: 0.05, sustain: 0.5, decay: 0.3, peak: 0.16 });
-        osc.start(t);
-        osc.stop(t + 0.8);
-        playFilteredNoise(c, { start: t, duration: 0.75, filterType: "highpass", freq: 1800, gain: 0.03 });
-        // batida final (fechar a porta)
-        playTone(c, { freq: 90, freqEnd: 50, type: "triangle", start: t + 0.85, duration: 0.2, gain: 0.4 });
-        playFilteredNoise(c, {
-          start: t + 0.85,
-          duration: 0.12,
-          filterType: "lowpass",
-          freq: 500,
-          gain: 0.25,
-          attack: 0.001,
-          sustainRatio: 0.2,
-          decayRatio: 0.6
-        });
-        return 1.1;
-      }
-    },
     passos: {
       label: "Passos",
       pack: "base",
@@ -929,40 +829,6 @@ const EcoAudio = (() => {
           });
         });
         return 1.0;
-      }
-    },
-    carro: {
-      label: "Carro",
-      pack: "base",
-      duration: 1.5,
-      play(c, t) {
-        const g = c.createGain();
-        g.connect(c.destination);
-        envelopeGain(g, { at: t, attack: 0.1, sustain: 1.0, decay: 0.3, peak: 0.26 });
-
-        // Duas ondas levemente dessintonizadas simulam múltiplos cilindros do motor,
-        // em vez de um único oscilador fino demais para soar como um motor de verdade.
-        [0, 6].forEach((detune) => {
-          const osc = c.createOscillator();
-          osc.type = "sawtooth";
-          osc.detune.value = detune;
-          osc.frequency.setValueAtTime(90, t);
-          osc.frequency.linearRampToValueAtTime(140, t + 1.2);
-          const lfo = c.createOscillator();
-          const lfoGain = c.createGain();
-          lfo.frequency.value = 7;
-          lfoGain.gain.value = 6;
-          lfo.connect(lfoGain);
-          lfoGain.connect(osc.frequency);
-          osc.connect(g);
-          lfo.start(t);
-          osc.start(t);
-          lfo.stop(t + 1.4);
-          osc.stop(t + 1.4);
-        });
-
-        playFilteredNoise(c, { start: t, duration: 1.3, filterType: "highpass", freq: 3000, gain: 0.06 });
-        return 1.5;
       }
     },
 
@@ -1237,14 +1103,6 @@ const EcoAudio = (() => {
       return synthAgua(c, t, { freq: 1319.58, gain: 0.232, duration: 1.119, bubbles: 0 });
     }
   },
-  relogio: {
-    label: "Relógio",
-    pack: "base",
-    duration: 0.304,
-    play(c, t) {
-      return synthImpacto(c, t, { freq: 1741.08, q: 2.657, gain: 0.212, hitDuration: 0.101, hits: 2, spacing: 0.103, jitter: 0.01, metallic: true, tone: 2955.2, toneGain: 0.12, filterType: "lowpass", duration: 0.304 });
-    }
-  },
   telefone: {
     label: "Telefone",
     pack: "base",
@@ -1259,46 +1117,6 @@ const EcoAudio = (() => {
     duration: 0.741,
     play(c, t) {
       return synthSinoFam(c, t, { freq: 955.61, gain: 0.226, duration: 0.741 });
-    }
-  },
-  sussurro: {
-    label: "Sussurro",
-    pack: "base",
-    duration: 0.535,
-    play(c, t) {
-      return synthVocal(c, t, { freqStart: 257.86, freqEnd: 206.04, noiseRatio: 0.215, formantFreq: 1357.18, gain: 0.161, duration: 0.535, waveform: "sawtooth" });
-    }
-  },
-  vidro: {
-    label: "Vidro",
-    pack: "base",
-    duration: 0.367,
-    play(c, t) {
-      return synthImpacto(c, t, { freq: 606.72, q: 2.071, gain: 0.203, hitDuration: 0.077, hits: 2, spacing: 0.19, jitter: 0.01, metallic: false, filterType: "bandpass", duration: 0.367 });
-    }
-  },
-  tesoura: {
-    label: "Tesoura",
-    pack: "base",
-    duration: 0.346,
-    play(c, t) {
-      return synthImpacto(c, t, { freq: 1073.89, q: 2.352, gain: 0.35, hitDuration: 0.132, hits: 2, spacing: 0.114, jitter: 0.01, metallic: false, filterType: "lowpass", duration: 0.346 });
-    }
-  },
-  moeda: {
-    label: "Moeda",
-    pack: "base",
-    duration: 0.162,
-    play(c, t) {
-      return synthImpacto(c, t, { freq: 1171.53, q: 2.567, gain: 0.266, hitDuration: 0.062, hits: 1, spacing: 0.111, jitter: 0.01, metallic: false, filterType: "bandpass", duration: 0.162 });
-    }
-  },
-  papel: {
-    label: "Papel",
-    pack: "base",
-    duration: 0.719,
-    play(c, t) {
-      return synthAtrito(c, t, { freq: 1749.75, freqEnd: 1453.1, gain: 0.114, duration: 0.719, filterType: "bandpass" });
     }
   },
   bicicleta: {

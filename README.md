@@ -4,8 +4,8 @@ Jogo acessível (PWA) de treino de memória auditiva, coordenação motora e agi
 feito para pessoas com deficiência visual total, baixa visão e público geral.
 
 100% HTML5 + CSS3 + JavaScript puro (ES6+). **Sem Firebase, sem backend, sem build
-step** — abre direto no navegador. Todo o catálogo (20 sons base + 16 pacotes de
-10 sons cada = **180 sons no total**) é **sintetizado em tempo real com a Web
+step** — abre direto no navegador. Todo o catálogo (10 sons base + 16 pacotes de
+10 sons cada = **170 sons no total**) é **sintetizado em tempo real com a Web
 Audio API** (não são arquivos de áudio externos), e a narração usa a Web Speech
 API nativa em pt-BR.
 
@@ -21,13 +21,13 @@ eco-sonora/
 ├── js/
 │   ├── storage.js           # persistência local (localStorage) — usuários, progresso, ranking
 │   ├── speech-manager.js    # Web Speech API (leitor de tela nativo em pt-BR)
-│   ├── audio-manager.js     # Web Audio API (sons sintéticos, vibração, efeitos) — 180 sons
+│   ├── audio-manager.js     # Web Audio API (sons sintéticos, vibração, efeitos) — 170 sons
 │   ├── derivatives-data.js  # (v8) banco de palavras derivadas/sinônimos por som, para o bônus
 │   ├── game.js               # máquina de estados, níveis, cronômetro, validação, pontuação
 │   └── app.js                 # wiring da interface (navegação, teclado, eventos, tela de tutorial)
 ├── build_bundle.py        # gera eco-sonora.single-file.html a partir dos arquivos acima
 └── data/                  # (não faz parte do jogo em si) scripts Python usados para gerar o
-                              catálogo de 180 sons e o banco de derivados — ver seção "Catálogo v8" abaixo
+                              catálogo de 170 sons e o banco de derivados — ver seção "Catálogo v8" abaixo
 ```
 
 ## Como executar
@@ -110,7 +110,7 @@ Wi-Fi e recarregando a página.
 ### Verificação automatizada dos sons (Node.js, sem navegador)
 
 A pasta `data/` (não faz parte do jogo em si) inclui `smoke_test_audio.js`, que
-mocka a Web Audio API em Node e executa o `play()` de **todas as 180 entradas**
+mocka a Web Audio API em Node e executa o `play()` de **todas as 170 entradas**
 do catálogo, pegando erros de runtime (parâmetro inválido, frequência ≤ 0
 causando `RangeError`, etc.) que uma checagem só de sintaxe não pega:
 
@@ -119,12 +119,12 @@ cd eco-sonora
 node data/smoke_test_audio.js
 ```
 
-Deve terminar com "Todas as 180 entradas tocaram sem erro de runtime, com
+Deve terminar com "Todas as 170 entradas tocaram sem erro de runtime, com
 duração > 0."
 
 ## Catálogo v8 e bônus de derivados
 
-- **180 sons no total**: 20 na base (sempre disponíveis) + 16 pacotes temáticos
+- **170 sons no total**: 10 na base (sempre disponíveis) + 16 pacotes temáticos
   de 10 sons cada, comprados na Loja com moedas. Os 16 pacotes cobrem categorias
   como veículos, ferramentas elétricas, animais, instrumentos, eletrônicos,
   fenômenos naturais, etc.
@@ -175,8 +175,8 @@ duração > 0."
 ## Decisões de implementação (vale a pena saber)
 
 - **Sons 100% sintéticos.** Para não depender de arquivos de áudio externos
-  (licenciamento, download, hospedagem), todo o catálogo — Chuva, Vento, Tambor,
-  Sino, Mar, Pássaro, Trovão, Porta, Passos, Carro, além dos pacotes extras da
+  (licenciamento, download, hospedagem), todo o catálogo — Chuva, Sino, Mar, Pássaro,
+  Trovão, Passos, Fogueira, Torneira, Telefone, Campainha, além dos pacotes extras da
   loja — é gerado ao vivo com osciladores e ruído filtrado da Web Audio API. São
   representações estilizadas e reconhecíveis, não gravações realistas.
 - **"Ranking Global" é, na prática, local.** A regra explícita do projeto foi
