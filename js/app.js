@@ -963,6 +963,7 @@
         btn.className = "grid-item-btn" + (owned ? " pack-owned" : "");
         btn.setAttribute("role", "listitem");
         btn.setAttribute("data-list-item", "");
+        btn.dataset.packId = packId;
         btn.disabled = owned || !canAfford;
         btn.setAttribute("aria-label", `${pack.label}. Sons inclusos: ${soundNames}. ${statusText}.`);
         btn.innerHTML = `
@@ -979,15 +980,54 @@
       });
   }
 
+  /**
+   * Compra um pacote e anuncia o resultado.
+   *
+   * Antes, o anúncio era feito e LOGO DEPOIS `renderShop()` apagava e recriava a
+   * lista inteira — inclusive o botão que estava com o foco (o novo já vem
+   * desativado, porque o pacote agora é "adquirido"). O foco caía no <body>, o
+   * leitor de tela se perdia e descartava o aviso da região aria-live, e a voz
+   * do jogo podia ser cortada pelas interrupções que vêm junto da troca de foco.
+   * Resultado: ninguém falava nada após a compra.
+   *
+   * Agora a ordem é: redesenha a lista, devolve o foco a um elemento estável
+   * (sem deixar o anúncio genérico de foco interromper) e SÓ ENTÃO anuncia.
+   */
   function buyPack(packId, cost, label) {
+    const oldItems = Array.from(el.shopList.querySelectorAll("[data-list-item]"));
+    const oldIndex = oldItems.findIndex((b) => b.dataset.packId === packId);
+
     const ok = EcoStorage.buyPack(packId, cost);
     refreshCurrentUser();
-    if (ok) {
-      EcoSpeech.speak(`Pacote ${label} adquirido!`, { interrupt: true, assertive: true });
-    } else {
-      EcoSpeech.speak("Moedas insuficientes para essa compra.", { interrupt: true, assertive: true });
-    }
     renderShop();
+    restoreShopFocus(oldIndex);
+
+    const message = ok
+      ? `Pacote ${label} adquirido! ${shopBalanceText()}`
+      : `Moedas insuficientes para essa compra. ${shopBalanceText()}`;
+    EcoSpeech.speak(message, { interrupt: true, assertive: true });
+  }
+
+  /**
+   * Põe o foco no próximo pacote que ainda pode ser comprado (a partir da posição
+   * de onde o foco saiu); se não houver, no anterior; se nenhum puder ser
+   * comprado, no título da Loja. O anúncio automático desse foco é suprimido para
+   * não cortar a mensagem da compra.
+   */
+  function restoreShopFocus(fromIndex) {
+    const items = Array.from(el.shopList.querySelectorAll("[data-list-item]"));
+    const start = Math.max(fromIndex, 0);
+    const enabled = (b) => !b.disabled;
+    const target =
+      items.slice(start).find(enabled) ||
+      items.slice(0, start).reverse().find(enabled) ||
+      document.getElementById("shop-heading");
+    if (!target) return;
+    suppressNextFocusAnnounce = target;
+    target.focus();
+    // Se o foco não disparou focusin (ex.: já estava ali), não deixa a supressão
+    // "vazar" para o próximo foco legítimo.
+    if (suppressNextFocusAnnounce === target) suppressNextFocusAnnounce = null;
   }
 
   function renderSettings() {
