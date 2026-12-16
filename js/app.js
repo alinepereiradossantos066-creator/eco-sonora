@@ -350,6 +350,7 @@
     // Cliques rápidos seguidos: só o mais recente toca (a fala anterior é
     // interrompida e o som dela não deve sair por cima da nova fala).
     const myToken = ++galleryPlayToken;
+    EcoAudio.preloadSounds([key]); // carrega o arquivo enquanto a fala acontece
     await speakBeforeSounds(`Tocando ${label}.`);
     if (myToken !== galleryPlayToken) return;
     await EcoAudio.playSound(key);

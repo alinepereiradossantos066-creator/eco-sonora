@@ -1,0 +1,698 @@
+{
+ "chuva": {
+  "start": 20.08,
+  "duration": 2
+ },
+ "trovao": {
+  "start": 1.14,
+  "duration": 2.5
+ },
+ "telefone": {
+  "start": 0,
+  "duration": 1.94
+ },
+ "cachorro": {
+  "start": 0.8,
+  "duration": 2
+ },
+ "galo": {
+  "start": 0.06,
+  "duration": 2.14
+ },
+ "sino": {
+  "start": 7.36,
+  "duration": 2.5
+ },
+ "mar": {
+  "start": 40.86,
+  "duration": 2.5
+ },
+ "passos": {
+  "start": 1.7,
+  "duration": 2
+ },
+ "fogueira": {
+  "start": 0.06,
+  "duration": 2
+ },
+ "torneira": {
+  "start": 0.14,
+  "duration": 2
+ },
+ "campainha": {
+  "start": 0.02,
+  "duration": 2
+ },
+ "gato": {
+  "start": 0.06,
+  "duration": 1.96
+ },
+ "buzina": {
+  "start": 0,
+  "duration": 1.6
+ },
+ "sirene": {
+  "start": 17.34,
+  "duration": 2.5
+ },
+ "moto": {
+  "start": 1.72,
+  "duration": 2
+ },
+ "bicicleta": {
+  "start": 0,
+  "duration": 1.12
+ },
+ "caminhonete": {
+  "start": 0.74,
+  "duration": 2
+ },
+ "caminhao": {
+  "start": 0.02,
+  "duration": 2
+ },
+ "trator": {
+  "start": 13.5,
+  "duration": 2
+ },
+ "trem": {
+  "start": 73.42,
+  "duration": 2
+ },
+ "ambulancia": {
+  "start": 2.06,
+  "duration": 2.5
+ },
+ "patinete": {
+  "start": 1.36,
+  "duration": 2
+ },
+ "helicoptero": {
+  "start": 0,
+  "duration": 2
+ },
+ "aviao": {
+  "start": 4.46,
+  "duration": 2.5
+ },
+ "navio": {
+  "start": 0.02,
+  "duration": 2.5
+ },
+ "submarino": {
+  "start": 17.46,
+  "duration": 2.2
+ },
+ "drone": {
+  "start": 6.56,
+  "duration": 2
+ },
+ "motosserra": {
+  "start": 23.46,
+  "duration": 2
+ },
+ "retroescavadeira": {
+  "start": 73.92,
+  "duration": 2
+ },
+ "furadeira": {
+  "start": 24.4,
+  "duration": 2
+ },
+ "britadeira": {
+  "start": 32.36,
+  "duration": 2
+ },
+ "serra": {
+  "start": 23.46,
+  "duration": 2
+ },
+ "compressor": {
+  "start": 26.48,
+  "duration": 2
+ },
+ "marreta": {
+  "start": 16.6,
+  "duration": 2
+ },
+ "parafusadeira": {
+  "start": 1.08,
+  "duration": 1.74
+ },
+ "esmeril": {
+  "start": 36.16,
+  "duration": 2
+ },
+ "ventilador": {
+  "start": 0,
+  "duration": 2
+ },
+ "aspirador": {
+  "start": 5.78,
+  "duration": 2
+ },
+ "geladeira": {
+  "start": 32.82,
+  "duration": 2
+ },
+ "microondas": {
+  "start": 0,
+  "duration": 0.9
+ },
+ "secador": {
+  "start": 22.68,
+  "duration": 2
+ },
+ "lavadora": {
+  "start": 138.86,
+  "duration": 2
+ },
+ "batedeira": {
+  "start": 0.02,
+  "duration": 2
+ },
+ "exaustor": {
+  "start": 7.76,
+  "duration": 2
+ },
+ "bateria": {
+  "start": 0,
+  "duration": 2.36
+ },
+ "trompete": {
+  "start": 0.36,
+  "duration": 2.5
+ },
+ "vaca": {
+  "start": 1.14,
+  "duration": 1.48
+ },
+ "cavalo": {
+  "start": 0.04,
+  "duration": 1.4
+ },
+ "ovelha": {
+  "start": 0.14,
+  "duration": 0.76
+ },
+ "marreco": {
+  "start": 18.2,
+  "duration": 2
+ },
+ "papagaio": {
+  "start": 33.44,
+  "duration": 0.9
+ },
+ "coruja": {
+  "start": 4.5,
+  "duration": 1.88
+ },
+ "cigarra": {
+  "start": 5.12,
+  "duration": 2
+ },
+ "grilo": {
+  "start": 11.38,
+  "duration": 1.96
+ },
+ "abelha": {
+  "start": 0.92,
+  "duration": 2
+ },
+ "andorinha": {
+  "start": 15.76,
+  "duration": 2
+ },
+ "mosca": {
+  "start": 34.86,
+  "duration": 2
+ },
+ "gaivota": {
+  "start": 110.38,
+  "duration": 2.5
+ },
+ "multidao": {
+  "start": 20.66,
+  "duration": 2
+ },
+ "megafone": {
+  "start": 0.16,
+  "duration": 2
+ },
+ "transito": {
+  "start": 114.24,
+  "duration": 2
+ },
+ "metro": {
+  "start": 9.58,
+  "duration": 2.5
+ },
+ "fogos": {
+  "start": 181.44,
+  "duration": 2.5
+ },
+ "cachoeira": {
+  "start": 12.26,
+  "duration": 2
+ },
+ "furacao": {
+  "start": 9.64,
+  "duration": 2.5
+ },
+ "vendaval": {
+  "start": 0,
+  "duration": 2.5
+ },
+ "bola": {
+  "start": 0.12,
+  "duration": 1.44
+ },
+ "raquete": {
+  "start": 2.76,
+  "duration": 0.9
+ },
+ "mergulho": {
+  "start": 0.1,
+  "duration": 1.7
+ },
+ "corrida": {
+  "start": 23,
+  "duration": 2
+ },
+ "skate": {
+  "start": 3.76,
+  "duration": 2
+ },
+ "panela": {
+  "start": 10.06,
+  "duration": 2
+ },
+ "fritura": {
+  "start": 2.82,
+  "duration": 2
+ },
+ "pipoca": {
+  "start": 18.76,
+  "duration": 2
+ },
+ "cafeteira": {
+  "start": 56.28,
+  "duration": 2
+ },
+ "chaleira": {
+  "start": 30.4,
+  "duration": 2
+ },
+ "torradeira": {
+  "start": 0.22,
+  "duration": 2
+ },
+ "colher": {
+  "start": 13.58,
+  "duration": 2
+ },
+ "serpentina": {
+  "start": 0.04,
+  "duration": 0.9
+ },
+ "aplausos": {
+  "start": 8.9,
+  "duration": 2
+ },
+ "gargalhada": {
+  "start": 2.88,
+  "duration": 2.42
+ },
+ "assobio": {
+  "start": 0.1,
+  "duration": 2.5
+ },
+ "rolha": {
+  "start": 0.2,
+  "duration": 0.64
+ },
+ "maracas": {
+  "start": 16.46,
+  "duration": 2
+ },
+ "impressora": {
+  "start": 3.22,
+  "duration": 2
+ },
+ "celular": {
+  "start": 5.22,
+  "duration": 1.64
+ },
+ "notificacao": {
+  "start": 0,
+  "duration": 0.4
+ },
+ "camera": {
+  "start": 0,
+  "duration": 0.34
+ },
+ "grampeador": {
+  "start": 1.78,
+  "duration": 1.74
+ },
+ "apontador": {
+  "start": 0.2,
+  "duration": 2
+ },
+ "calculadora": {
+  "start": 0.14,
+  "duration": 1.68
+ },
+ "mouse": {
+  "start": 0.16,
+  "duration": 1.54
+ },
+ "espirro": {
+  "start": 0.2,
+  "duration": 0.96
+ },
+ "tosse": {
+  "start": 0.02,
+  "duration": 0.92
+ },
+ "bocejo": {
+  "start": 1.06,
+  "duration": 3
+ },
+ "respiracao": {
+  "start": 53.98,
+  "duration": 3
+ },
+ "ronco": {
+  "start": 40.5,
+  "duration": 1.22
+ },
+ "risada": {
+  "start": 0.96,
+  "duration": 2.5
+ },
+ "coracao": {
+  "start": 1.76,
+  "duration": 2
+ },
+ "mastigacao": {
+  "start": 0.54,
+  "duration": 1.82
+ },
+ "fantasma": {
+  "start": 0.16,
+  "duration": 2.5
+ },
+ "androide": {
+  "start": 0,
+  "duration": 0.92
+ },
+ "explosao": {
+  "start": 0,
+  "duration": 1.36
+ },
+ "feitico": {
+  "start": 0.06,
+  "duration": 2.1
+ },
+ "monstro": {
+  "start": 0,
+  "duration": 1.64
+ },
+ "zumbi": {
+  "start": 0,
+  "duration": 2.5
+ },
+ "piano": {
+  "start": 0.3,
+  "duration": 2.2
+ },
+ "flauta": {
+  "start": 28.16,
+  "duration": 1.6
+ },
+ "saxofone": {
+  "start": 28.16,
+  "duration": 1.6
+ },
+ "violoncelo": {
+  "start": 80.98,
+  "duration": 1.8
+ },
+ "violao": {
+  "start": 0,
+  "duration": 2
+ },
+ "pandeiro": {
+  "start": 0.3,
+  "duration": 1.5
+ },
+ "passaro": {
+  "start": 0.68,
+  "duration": 2.36
+ },
+ "guindaste": {
+  "start": 9.22,
+  "duration": 2
+ },
+ "jaguatirica": {
+  "start": 0,
+  "duration": 1.12
+ },
+ "coelho": {
+  "start": 18.88,
+  "duration": 2
+ },
+ "canteiro": {
+  "start": 5.94,
+  "duration": 2
+ },
+ "catraca": {
+  "start": 17.08,
+  "duration": 2
+ },
+ "avalanche": {
+  "start": 14.92,
+  "duration": 2.5
+ },
+ "apito": {
+  "start": 11.2,
+  "duration": 1
+ },
+ "torcida": {
+  "start": 0,
+  "duration": 2.5
+ },
+ "arquibancada": {
+  "start": 1.22,
+  "duration": 2.08
+ },
+ "chocalho": {
+  "start": 1.96,
+  "duration": 2
+ },
+ "controle": {
+  "start": 0,
+  "duration": 0.4
+ },
+ "teclado": {
+  "start": 6.08,
+  "duration": 1.96
+ },
+ "laser": {
+  "start": 0.06,
+  "duration": 2
+ },
+ "teletransporte": {
+  "start": 27.02,
+  "duration": 2.5
+ },
+ "dragao": {
+  "start": 3.96,
+  "duration": 2.5
+ },
+ "canivete": {
+  "start": 0.4,
+  "duration": 1.96
+ },
+ "confete": {
+  "start": 0,
+  "duration": 1.92
+ },
+ "naja": {
+  "start": 1.9,
+  "duration": 2
+ },
+ "colibri": {
+  "start": 0.28,
+  "duration": 1.58
+ },
+ "vespa": {
+  "start": 0.04,
+  "duration": 2
+ },
+ "nevasca": {
+  "start": 48.56,
+  "duration": 2.5
+ },
+ "geiser": {
+  "start": 0.14,
+  "duration": 2.5
+ },
+ "onibus": {
+  "start": 0,
+  "duration": 1.1
+ },
+ "carroca": {
+  "start": 21.08,
+  "duration": 2.5
+ },
+ "barco": {
+  "start": 2.3,
+  "duration": 2.5
+ },
+ "veleiro": {
+  "start": 20.24,
+  "duration": 2.5
+ },
+ "alarme": {
+  "start": 18.14,
+  "duration": 2
+ },
+ "forno": {
+  "start": 12.16,
+  "duration": 2
+ },
+ "pomba": {
+  "start": 13.98,
+  "duration": 2.5
+ },
+ "palmas": {
+  "start": 1.18,
+  "duration": 2
+ },
+ "cervo": {
+  "start": 0.42,
+  "duration": 2.5
+ },
+ "sapo": {
+  "start": 6.84,
+  "duration": 2.5
+ },
+ "morcego": {
+  "start": 1.8,
+  "duration": 1.56
+ },
+ "ourico": {
+  "start": 4.5,
+  "duration": 2
+ },
+ "faisao": {
+  "start": 46.4,
+  "duration": 2.5
+ },
+ "corvo": {
+  "start": 0.02,
+  "duration": 2.5
+ },
+ "gralha": {
+  "start": 0.02,
+  "duration": 0.9
+ },
+ "burro": {
+  "start": 1.88,
+  "duration": 2.5
+ },
+ "rouxinol": {
+  "start": 0.26,
+  "duration": 2.5
+ },
+ "violino": {
+  "start": 80.98,
+  "duration": 1.8
+ },
+ "clarinete": {
+  "start": 0.3,
+  "duration": 1.6
+ },
+ "xilofone": {
+  "start": 28.16,
+  "duration": 1.6
+ },
+ "brinde": {
+  "start": 0,
+  "duration": 0.82
+ },
+ "ovni": {
+  "start": 1.06,
+  "duration": 2.5
+ },
+ "espaconave": {
+  "start": 1.54,
+  "duration": 2.5
+ },
+ "canoa": {
+  "start": 57.1,
+  "duration": 2.5
+ },
+ "arcondicionado": {
+  "start": 64.32,
+  "duration": 2
+ },
+ "lavaloucas": {
+  "start": 8.2,
+  "duration": 2
+ },
+ "tempestade": {
+  "start": 7.96,
+  "duration": 2.5
+ },
+ "riacho": {
+  "start": 67.16,
+  "duration": 2
+ },
+ "goteira": {
+  "start": 2.98,
+  "duration": 1.72
+ },
+ "gelo": {
+  "start": 0.24,
+  "duration": 1.56
+ },
+ "pinguepongue": {
+  "start": 0.64,
+  "duration": 2
+ },
+ "boxe": {
+  "start": 0,
+  "duration": 2.5
+ },
+ "garrafa": {
+  "start": 0.12,
+  "duration": 0.9
+ },
+ "beijo": {
+  "start": 5.34,
+  "duration": 1.38
+ },
+ "bruxa": {
+  "start": 3.8,
+  "duration": 1.88
+ },
+ "ui_tique": {
+  "start": 5.16,
+  "duration": 0.3
+ },
+ "ui_batida": {
+  "start": 0.06,
+  "duration": 0.6
+ },
+ "ui_vitoria": {
+  "start": 15.1,
+  "duration": 1.8
+ },
+ "ui_erro": {
+  "start": 0.06,
+  "duration": 2
+ }
+}

@@ -1,0 +1,798 @@
+{
+ "chuva": {
+  "id": "1289",
+  "title": "Rain on concrete"
+ },
+ "sino": {
+  "id": "0135",
+  "title": "Church Bell",
+  "max": 2.5
+ },
+ "mar": {
+  "id": "1046",
+  "title": "Small Waves Facing the Ocean",
+  "max": 2.5
+ },
+ "trovao": {
+  "id": "3113",
+  "title": "Thunder #2",
+  "max": 2.5
+ },
+ "passos": {
+  "id": "0165",
+  "title": "Man Footsteps on the Wooden Floor"
+ },
+ "fogueira": {
+  "id": "0987",
+  "title": "Big Branching Fire #1"
+ },
+ "torneira": {
+  "id": "0042",
+  "title": "Faucet"
+ },
+ "telefone": {
+  "id": "0253",
+  "title": "Fixed Telephone Ring #4"
+ },
+ "campainha": {
+  "id": "2365",
+  "title": "Doorbell #6"
+ },
+ "cachorro": {
+  "id": "0112",
+  "title": "Barking Dog Inside"
+ },
+ "gato": {
+  "id": "1890",
+  "title": "Meow Cat #2"
+ },
+ "galo": {
+  "id": "0283",
+  "title": "Rooster Song",
+  "max": 2.8
+ },
+ "buzina": {
+  "id": "0258",
+  "title": "Recent Car Horn #2"
+ },
+ "sirene": {
+  "id": "0886",
+  "title": "Gendarmerie, Outdoor Siren",
+  "max": 2.5
+ },
+ "moto": {
+  "id": "0603",
+  "title": "75 cm3 Motorcycle Acceleration"
+ },
+ "bicicleta": {
+  "id": "0275",
+  "title": "Bell Bike #2"
+ },
+ "caminhonete": {
+  "id": "0291",
+  "title": "Car Engine #2"
+ },
+ "caminhao": {
+  "id": "1442",
+  "title": "Truck engine #1"
+ },
+ "trator": {
+  "id": "0132",
+  "title": "Tractor #1"
+ },
+ "trem": {
+  "id": "3018",
+  "title": "Steam Locomotive #2"
+ },
+ "ambulancia": {
+  "id": "1463",
+  "title": "Ambulance, 3 Ton Siren",
+  "max": 2.5
+ },
+ "patinete": {
+  "id": "0533",
+  "title": "Scooter Passage"
+ },
+ "helicoptero": {
+  "id": "0264",
+  "title": "Helicopter #2"
+ },
+ "aviao": {
+  "id": "2478",
+  "title": "Passage of Small Propeller Plane",
+  "max": 2.5
+ },
+ "navio": {
+  "id": "0261",
+  "title": "Ocean Liner Horn #1",
+  "max": 2.5
+ },
+ "submarino": {
+  "id": "1920",
+  "title": "Sonar #2",
+  "max": 2.5
+ },
+ "drone": {
+  "id": "3547",
+  "title": "Drone #3"
+ },
+ "motosserra": {
+  "id": "0982",
+  "title": "Chainsaw (Starting)"
+ },
+ "retroescavadeira": {
+  "id": "2148",
+  "title": "Excavator, use"
+ },
+ "furadeira": {
+  "id": "0791",
+  "title": "Drill"
+ },
+ "britadeira": {
+  "id": "0552",
+  "title": "Jackhammer on concrete #1"
+ },
+ "serra": {
+  "id": "1136",
+  "title": "Table saw, cut"
+ },
+ "compressor": {
+  "id": "1487",
+  "title": "Air compressor"
+ },
+ "marreta": {
+  "id": "3589",
+  "title": "Anvil #1"
+ },
+ "parafusadeira": {
+  "id": "1572",
+  "title": "Electric screwdriver #1"
+ },
+ "esmeril": {
+  "id": "1118",
+  "title": "Grinder: Cutting"
+ },
+ "ventilador": {
+  "id": "0078",
+  "title": "Electric fan #1"
+ },
+ "aspirador": {
+  "id": "2695",
+  "title": "Carpet vacuum cleaner"
+ },
+ "geladeira": {
+  "id": "1158",
+  "title": "Fridge door"
+ },
+ "microondas": {
+  "id": "1631",
+  "title": "Microwave Bell",
+  "max": 2.5
+ },
+ "secador": {
+  "id": "0662",
+  "title": "Hair dryer - maximum speed"
+ },
+ "lavadora": {
+  "id": "0106",
+  "title": "Washing machine in drying mode"
+ },
+ "batedeira": {
+  "id": "1752",
+  "title": "Electric hand mixer #1"
+ },
+ "exaustor": {
+  "id": "0309",
+  "title": "Kitchen extractor hood"
+ },
+ "bateria": {
+  "id": "0433",
+  "title": "Battery Joke #1",
+  "max": 2.5
+ },
+ "trompete": {
+  "id": "3263",
+  "title": "Bugle Awake for Morning Call",
+  "max": 2.5
+ },
+ "vaca": {
+  "id": "2383",
+  "title": "Cow moos #3",
+  "max": 2.5
+ },
+ "cavalo": {
+  "id": "0284",
+  "title": "Neighing of a Horse #1",
+  "max": 2.5
+ },
+ "ovelha": {
+  "id": "2343",
+  "title": "Sheep #1"
+ },
+ "marreco": {
+  "id": "0276",
+  "title": "Ducks"
+ },
+ "papagaio": {
+  "id": "2779",
+  "title": "Cockatiel parakeet #11"
+ },
+ "coruja": {
+  "id": "1763",
+  "title": "Tawny Owl #1",
+  "max": 2.5
+ },
+ "cigarra": {
+  "id": "2396",
+  "title": "Cicada 1, short"
+ },
+ "grilo": {
+  "id": "1020",
+  "title": "Field cricket"
+ },
+ "abelha": {
+  "id": "1000",
+  "title": "Bumblebee #1"
+ },
+ "andorinha": {
+  "id": "1015",
+  "title": "Swallows #1"
+ },
+ "mosca": {
+  "id": "0759",
+  "title": "Fly and Glass"
+ },
+ "gaivota": {
+  "id": "2573",
+  "title": "Gulls on the Harbor",
+  "max": 2.5
+ },
+ "multidao": {
+  "id": "2969",
+  "title": "Outside Talks #2"
+ },
+ "megafone": {
+  "id": "3171",
+  "title": "Megaphone, alarm #6"
+ },
+ "transito": {
+  "id": "0608",
+  "title": "Street and Roads"
+ },
+ "metro": {
+  "id": "3041",
+  "title": "Metro: Stopping and starting #2",
+  "max": 2.5
+ },
+ "fogos": {
+  "id": "0831",
+  "title": "Fireworks #1",
+  "max": 2.5
+ },
+ "cachoeira": {
+  "id": "0219",
+  "title": "Small waterfall #2"
+ },
+ "furacao": {
+  "id": "0154",
+  "title": "Strong wind #4",
+  "max": 2.5
+ },
+ "vendaval": {
+  "id": "1450",
+  "title": "Strong wind and trees #1",
+  "max": 2.5
+ },
+ "bola": {
+  "id": "1045",
+  "title": "Ball Rebounds"
+ },
+ "raquete": {
+  "id": "0537",
+  "title": "Badminton: racket shuttlecock"
+ },
+ "mergulho": {
+  "id": "1519",
+  "title": "Splash, Big #1"
+ },
+ "corrida": {
+  "id": "1319",
+  "title": "Fast Steps on Concrete"
+ },
+ "skate": {
+  "id": "3543",
+  "title": "Parisian Skate Park Ambience #1"
+ },
+ "panela": {
+  "id": "0149",
+  "title": "Boiling water"
+ },
+ "fritura": {
+  "id": "0145",
+  "title": "Frying pan #3"
+ },
+ "pipoca": {
+  "id": "0413",
+  "title": "Pop-Corn: Corn bursting"
+ },
+ "cafeteira": {
+  "id": "0469",
+  "title": "Italian coffee maker"
+ },
+ "chaleira": {
+  "id": "1351",
+  "title": "Whistling kettle #1"
+ },
+ "torradeira": {
+  "id": "0442",
+  "title": "Toaster"
+ },
+ "colher": {
+  "id": "0410",
+  "title": "Spoon into a Mug of Coffee"
+ },
+ "serpentina": {
+  "id": "1553",
+  "title": "Party horn #1"
+ },
+ "aplausos": {
+  "id": "0019",
+  "title": "Applause: 150 People"
+ },
+ "gargalhada": {
+  "id": "0490",
+  "title": "Laughter",
+  "max": 2.5
+ },
+ "assobio": {
+  "id": "1162",
+  "title": "Man Whistling a Melody",
+  "max": 2.5
+ },
+ "rolha": {
+  "id": "0648",
+  "title": "Champagne cork #2"
+ },
+ "maracas": {
+  "id": "0197",
+  "title": "Small maraca (musical instrument)"
+ },
+ "impressora": {
+  "id": "0169",
+  "title": "Inkjet printer"
+ },
+ "celular": {
+  "id": "0023",
+  "title": "Mobile phone vibrator #2"
+ },
+ "notificacao": {
+  "id": "2063",
+  "title": "Notification, \"LaSoLisa\" #1"
+ },
+ "camera": {
+  "id": "0307",
+  "title": "Triggering camera"
+ },
+ "grampeador": {
+  "id": "0009",
+  "title": "Office stapler"
+ },
+ "apontador": {
+  "id": "0051",
+  "title": "Sharpener"
+ },
+ "calculadora": {
+  "id": "3283",
+  "title": "Old calculator, calculation #1"
+ },
+ "mouse": {
+  "id": "0029",
+  "title": "Computer mouse"
+ },
+ "espirro": {
+  "id": "3439",
+  "title": "Woman sneezing"
+ },
+ "tosse": {
+  "id": "1657",
+  "title": "Man cough #2"
+ },
+ "bocejo": {
+  "id": "1406",
+  "title": "Yawn #1",
+  "max": 3
+ },
+ "respiracao": {
+  "id": "2195",
+  "title": "Man Breathing",
+  "max": 3
+ },
+ "ronco": {
+  "id": "0170",
+  "title": "Man Snoring",
+  "max": 3
+ },
+ "risada": {
+  "id": "1660",
+  "title": "Laughter of Children",
+  "max": 2.5
+ },
+ "coracao": {
+  "id": "0218",
+  "title": "Heart Beat"
+ },
+ "mastigacao": {
+  "id": "1113",
+  "title": "Apple crunched #1"
+ },
+ "fantasma": {
+  "id": "2046",
+  "title": "Ghost #1",
+  "max": 2.5
+ },
+ "androide": {
+  "id": "1975",
+  "title": "Robot #3"
+ },
+ "explosao": {
+  "id": "1023",
+  "title": "Explosion far Away #1",
+  "max": 2.5
+ },
+ "feitico": {
+  "id": "2079",
+  "title": "Chimes \"Dream\" #1",
+  "max": 2.5
+ },
+ "monstro": {
+  "id": "2112",
+  "title": "Zombie #7",
+  "max": 2.5
+ },
+ "zumbi": {
+  "id": "2109",
+  "title": "Zombie #4",
+  "max": 2.5
+ },
+ "piano": {
+  "url": "https://theremin.music.uiowa.edu/sound files/MIS/Piano_Other/piano/Piano.mf.C4.aiff",
+  "page": "https://theremin.music.uiowa.edu/MISpiano.html",
+  "author": "University of Iowa Electronic Music Studios",
+  "license": "Uso livre, sem restrições",
+  "title": "Piano, C4 (mf)",
+  "max": 2.2
+ },
+ "flauta": {
+  "url": "https://theremin.music.uiowa.edu/sound files/MIS/Woodwinds/flute/Flute.vib.mf.C5B5.aiff",
+  "page": "https://theremin.music.uiowa.edu/MISflute.html",
+  "author": "University of Iowa Electronic Music Studios",
+  "license": "Uso livre, sem restrições",
+  "title": "Flute, vibrato (mf)",
+  "max": 1.6
+ },
+ "saxofone": {
+  "url": "https://theremin.music.uiowa.edu/sound files/MIS/Woodwinds/altosaxophone/AltoSax.Vib.mf.C4B4.aiff",
+  "page": "https://theremin.music.uiowa.edu/MISaltosaxophone.html",
+  "author": "University of Iowa Electronic Music Studios",
+  "license": "Uso livre, sem restrições",
+  "title": "Alto Saxophone, vibrato (mf)",
+  "max": 1.6
+ },
+ "violoncelo": {
+  "url": "https://theremin.music.uiowa.edu/sound files/MIS/Strings/cello2012/Cello.arco.mf.sulG.G2Gb3.mono.aif",
+  "page": "https://theremin.music.uiowa.edu/MIScello2012.html",
+  "author": "University of Iowa Electronic Music Studios",
+  "license": "Uso livre, sem restrições",
+  "title": "Cello, arco (mf)",
+  "max": 1.8
+ },
+ "violao": {
+  "url": "https://theremin.music.uiowa.edu/sound files/MIS/Piano_Other/guitar/Guitar.mf.sulE.C3B3.stereo.aif",
+  "page": "https://theremin.music.uiowa.edu/MISguitar.html",
+  "author": "University of Iowa Electronic Music Studios",
+  "license": "Uso livre, sem restrições",
+  "title": "Guitar (mf)",
+  "max": 2
+ },
+ "pandeiro": {
+  "url": "https://theremin.music.uiowa.edu/sound files/MIS/Percussion/tambourines/tambourine1.normal.mf.aif",
+  "page": "https://theremin.music.uiowa.edu/MIStambourines.html",
+  "author": "University of Iowa Electronic Music Studios",
+  "license": "Uso livre, sem restrições",
+  "title": "Tambourine (mf)",
+  "max": 1.5
+ },
+ "passaro": {
+  "id": "3503",
+  "title": "Common Blackbird #30",
+  "max": 2.5
+ },
+ "guindaste": {
+  "id": "0708",
+  "title": "Little electric winch"
+ },
+ "jaguatirica": {
+  "id": "1881",
+  "title": "Cat roar #1"
+ },
+ "coelho": {
+  "id": "1376",
+  "title": "Bunny hutch"
+ },
+ "canteiro": {
+  "id": "0631",
+  "title": "Roadworks #1"
+ },
+ "catraca": {
+  "id": "0794",
+  "title": "Small ratchet"
+ },
+ "avalanche": {
+  "id": "1022",
+  "title": "Fall of Stone",
+  "max": 2.5
+ },
+ "apito": {
+  "id": "1017",
+  "title": "Plastic Whistle #1"
+ },
+ "torcida": {
+  "id": "0237",
+  "title": "Shouts and Applauses of Teens #2",
+  "max": 2.5
+ },
+ "arquibancada": {
+  "id": "1048",
+  "title": "Gas fog horn #1",
+  "max": 2.5
+ },
+ "chocalho": {
+  "id": "0316",
+  "title": "Rapid rattle"
+ },
+ "controle": {
+  "id": "2134",
+  "title": "Zapping"
+ },
+ "teclado": {
+  "id": "1734",
+  "title": "Quick Keyboard"
+ },
+ "laser": {
+  "id": "2973",
+  "title": "Futuristic charge whistle"
+ },
+ "teletransporte": {
+  "id": "0333",
+  "title": "Heavy Atmosphere of Science Fiction",
+  "max": 2.5
+ },
+ "dragao": {
+  "id": "0486",
+  "title": "Grunts",
+  "max": 2.5
+ },
+ "canivete": {
+  "id": "2068",
+  "title": "Cutting board, zucchini #1"
+ },
+ "confete": {
+  "id": "0550",
+  "title": "Exploding bang-snaps"
+ },
+ "naja": {
+  "id": "1170",
+  "title": "Hisses, loud long"
+ },
+ "colibri": {
+  "id": "2891",
+  "title": "Flight Bird #1"
+ },
+ "vespa": {
+  "id": "0101",
+  "title": "Solitary Bees or Flies"
+ },
+ "nevasca": {
+  "id": "1714",
+  "title": "Wind from inside #1",
+  "max": 2.5
+ },
+ "geiser": {
+  "id": "0228",
+  "title": "Hiss of Steam Train #2",
+  "max": 2.5
+ },
+ "onibus": {
+  "id": "3594",
+  "title": "Bus horn"
+ },
+ "carroca": {
+  "id": "1854",
+  "title": "Horse Walking on a Path",
+  "max": 2.5
+ },
+ "barco": {
+  "id": "1513",
+  "title": "Rowing Quickly",
+  "max": 2.5
+ },
+ "veleiro": {
+  "id": "2443",
+  "title": "Masts whistling #1",
+  "max": 2.5
+ },
+ "alarme": {
+  "id": "0035",
+  "title": "Electronic Alarm (Buzzer) #1"
+ },
+ "forno": {
+  "id": "0056",
+  "title": "Timer #1"
+ },
+ "pomba": {
+  "id": "0841",
+  "title": "Pigeons fighting",
+  "max": 2.5
+ },
+ "palmas": {
+  "id": "2363",
+  "title": "Applause #1"
+ },
+ "cervo": {
+  "id": "3617",
+  "title": "Sika deer rut call #1",
+  "max": 2.5
+ },
+ "sapo": {
+  "id": "0819",
+  "title": "One frog",
+  "max": 2.5
+ },
+ "morcego": {
+  "id": "0458",
+  "title": "Cries of bats"
+ },
+ "ourico": {
+  "id": "0941",
+  "title": "Hedgehog cry"
+ },
+ "faisao": {
+  "id": "0958",
+  "title": "Pheasant and soundscape campaign",
+  "max": 2.5
+ },
+ "corvo": {
+  "id": "3463",
+  "title": "Carrion Crow #3",
+  "max": 2.5
+ },
+ "gralha": {
+  "id": "3453",
+  "title": "Eurasian Jay #1"
+ },
+ "burro": {
+  "id": "1551",
+  "title": "Donkey, Braying #3",
+  "max": 2.5
+ },
+ "rouxinol": {
+  "id": "3087",
+  "title": "Common Nightingale #2",
+  "max": 2.5
+ },
+ "violino": {
+  "url": "https://theremin.music.uiowa.edu/sound files/MIS/Strings/violin2012/Violin.arco.mf.sulG.C4B5.stereo.aif",
+  "page": "https://theremin.music.uiowa.edu/MISviolin2012.html",
+  "author": "University of Iowa Electronic Music Studios",
+  "license": "Uso livre, sem restrições",
+  "title": "Violin, arco (mf)",
+  "max": 1.8
+ },
+ "clarinete": {
+  "url": "https://theremin.music.uiowa.edu/sound files/MIS/Woodwinds/Bbclarinet/BbClar.mf.C4B4.aiff",
+  "page": "https://theremin.music.uiowa.edu/MISBbclarinet.html",
+  "author": "University of Iowa Electronic Music Studios",
+  "license": "Uso livre, sem restrições",
+  "title": "Bb Clarinet (mf)",
+  "max": 1.6
+ },
+ "xilofone": {
+  "url": "https://theremin.music.uiowa.edu/sound files/MIS/Percussion/Xylophone/xylophone.hardrubber.mf.C5B5.aif",
+  "page": "https://theremin.music.uiowa.edu/MISxylophone.html",
+  "author": "University of Iowa Electronic Music Studios",
+  "license": "Uso livre, sem restrições",
+  "title": "Xylophone, hard rubber mallet (mf)",
+  "max": 1.6
+ },
+ "brinde": {
+  "id": "1335",
+  "title": "Cheers, Champagne Flute #1"
+ },
+ "ovni": {
+  "id": "2122",
+  "title": "Flying saucer 2, passage",
+  "max": 2.5
+ },
+ "espaconave": {
+  "id": "1971",
+  "title": "Spaceship passage #1",
+  "max": 2.5
+ },
+ "canoa": {
+  "id": "1514",
+  "title": "Rowing slowly",
+  "max": 2.5
+ },
+ "arcondicionado": {
+  "id": "1471",
+  "title": "Air-conditioner"
+ },
+ "lavaloucas": {
+  "id": "1002",
+  "title": "Dishwasher"
+ },
+ "tempestade": {
+  "id": "0740",
+  "title": "Rain and Thunder #2",
+  "max": 2.5
+ },
+ "riacho": {
+  "id": "1354",
+  "title": "Small Stream #4"
+ },
+ "goteira": {
+  "id": "1384",
+  "title": "Drops of water #1",
+  "max": 2.5
+ },
+ "gelo": {
+  "id": "2205",
+  "title": "Cracking ice #1"
+ },
+ "pinguepongue": {
+  "id": "2236",
+  "title": "Ping-pong ball, bounce #1"
+ },
+ "boxe": {
+  "id": "1927",
+  "title": "Boxing Bell #2",
+  "max": 2.5
+ },
+ "garrafa": {
+  "id": "1932",
+  "title": "Bottle of beer, opening #3"
+ },
+ "beijo": {
+  "id": "0178",
+  "title": "Kisses #1"
+ },
+ "bruxa": {
+  "id": "0489",
+  "title": "Strident Laughter",
+  "max": 2.5
+ },
+ "ui_tique": {
+  "id": "0007",
+  "title": "Clock",
+  "max": 0.3,
+  "label": "Aviso: tique-taque do cronômetro"
+ },
+ "ui_batida": {
+  "id": "2338",
+  "title": "Bass Tom, #1",
+  "max": 0.6,
+  "label": "Aviso: batida grave (tempo acabando)"
+ },
+ "ui_vitoria": {
+  "id": "0920",
+  "title": "Glockenspiel",
+  "max": 1.8,
+  "label": "Aviso: fase vencida"
+ },
+ "ui_erro": {
+  "id": "1484",
+  "title": "Gong, strong #2",
+  "max": 2,
+  "label": "Aviso: fase perdida"
+ }
+}

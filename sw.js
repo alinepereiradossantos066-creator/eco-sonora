@@ -4,7 +4,8 @@
  * Responsável por instalar o "app shell" em cache e permitir que o
  * jogo funcione 100% offline após a primeira visita. Não depende de
  * nenhum servidor externo: apenas cacheia os arquivos estáticos do
- * próprio jogo (HTML, CSS, JS, manifest e ícones).
+ * próprio jogo (HTML, CSS, JS, manifest, ícones e as gravações da
+ * pasta sounds/, listadas em js/sound-files.js).
  *
  * Estratégia:
  *  - install  -> pré-cacheia todo o app shell.
@@ -13,7 +14,9 @@
  *                assets estáticos, com atualização em segundo plano.
  */
 
-const CACHE_VERSION = "eco-sonora-v3";
+importScripts("./js/sound-files.js"); // define self.ECO_SOUND_FILES
+
+const CACHE_VERSION = "eco-sonora-v6";
 const CACHE_NAME = `eco-sonora-cache-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -23,11 +26,14 @@ const APP_SHELL = [
   "./manifest.json",
   "./js/storage.js",
   "./js/speech-manager.js",
+  "./js/sound-files.js",
   "./js/audio-manager.js",
+  "./js/derivatives-data.js",
   "./js/game.js",
   "./js/app.js",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  ...Object.values(self.ECO_SOUND_FILES || {}).map((s) => "./" + s.file)
 ];
 
 self.addEventListener("install", (event) => {

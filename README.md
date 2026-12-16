@@ -5,9 +5,9 @@ feito para pessoas com deficiência visual total, baixa visão e público geral.
 
 100% HTML5 + CSS3 + JavaScript puro (ES6+). **Sem Firebase, sem backend, sem build
 step** — abre direto no navegador. Todo o catálogo (10 sons base + 16 pacotes de
-10 sons cada = **170 sons no total**) é **sintetizado em tempo real com a Web
-Audio API** (não são arquivos de áudio externos), e a narração usa a Web Speech
-API nativa em pt-BR.
+10 sons cada = **170 sons no total**) usa **gravações reais de uso livre**
+(domínio público / CC0), guardadas na pasta `sounds/` — veja [CREDITOS.md](CREDITOS.md)
+— e a narração usa a Web Speech API nativa em pt-BR.
 
 ## Estrutura de arquivos
 
@@ -21,7 +21,8 @@ eco-sonora/
 ├── js/
 │   ├── storage.js           # persistência local (localStorage) — usuários, progresso, ranking
 │   ├── speech-manager.js    # Web Speech API (leitor de tela nativo em pt-BR)
-│   ├── audio-manager.js     # Web Audio API (sons sintéticos, vibração, efeitos) — 170 sons
+│   ├── sound-files.js       # lista das gravações e créditos (gerado por tools/process-sounds.mjs)
+│   ├── audio-manager.js     # toca as gravações (Web Audio API), vibração e efeitos de interface
 │   ├── derivatives-data.js  # (v8) banco de palavras derivadas/sinônimos por som, para o bônus
 │   ├── game.js               # máquina de estados, níveis, cronômetro, validação, pontuação
 │   └── app.js                 # wiring da interface (navegação, teclado, eventos, tela de tutorial)
@@ -107,20 +108,20 @@ Wi-Fi e recarregando a página.
 9. Recarregue a página — o login e o progresso devem continuar salvos
    (persistência via `localStorage`).
 
-### Verificação automatizada dos sons (Node.js, sem navegador)
+### Sons do catálogo (gravações reais)
 
-A pasta `data/` (não faz parte do jogo em si) inclui `smoke_test_audio.js`, que
-mocka a Web Audio API em Node e executa o `play()` de **todas as 170 entradas**
-do catálogo, pegando erros de runtime (parâmetro inválido, frequência ≤ 0
-causando `RangeError`, etc.) que uma checagem só de sintaxe não pega:
+Os arquivos de `sounds/` são trechos curtos (até 3 s, MP3 mono) de gravações
+reais de uso livre, gerados pela ferramenta `tools/process-sounds.mjs` a partir
+da lista `tools/sound-picks.json` (qual gravação usar para cada som). Para trocar
+um som, mude a escolha nessa lista e rode (precisa do Node.js e do ffmpeg):
 
 ```bash
-cd eco-sonora
-node data/smoke_test_audio.js
+node tools/process-sounds.mjs            # todos os sons
+node tools/process-sounds.mjs chuva gato # só alguns
 ```
 
-Deve terminar com "Todas as 170 entradas tocaram sem erro de runtime, com
-duração > 0."
+A ferramenta baixa a gravação original, escolhe o trecho mais forte, corta,
+ajusta o volume e atualiza `js/sound-files.js` e `CREDITOS.md`.
 
 ## Catálogo v8 e bônus de derivados
 
@@ -129,24 +130,14 @@ duração > 0."
   como veículos, ferramentas elétricas, animais, instrumentos, eletrônicos,
   fenômenos naturais, etc.
 - **Palavras propositalmente mais difíceis/compostas** nos pacotes (por
-  exemplo: helicóptero, violoncelo, liquidificador, motosserra,
+  exemplo: helicóptero, violoncelo, ar-condicionado, motosserra,
   retroescavadeira, jaguatirica), a pedido explícito do usuário para aumentar o
   desafio de digitação — sem isso, o jogo ficava fácil demais depois de algumas
   partidas.
-- **Como os 161 sons novos foram sintetizados**: para viabilizar 161 sons novos
-  de uma vez sem gravações externas, eles reaproveitam **19 "famílias" de
-  síntese paramétrica** (motor, água, impacto, mamífero, ave, inseto, sino,
-  ferramenta, sirene, vocal, eletrônico, vapor, corda, sopro, atrito, fogo,
-  explosão, laser, vento/ruído) — cada palavra usa a família compatível com sua
-  natureza, variando parâmetros (frequência, duração, filtro etc.) gerados de
-  forma determinística por palavra. Isso significa que sons da mesma família
-  soam **parecidos entre si** (por exemplo, todos os sons de "impacto" têm a
-  mesma "textura" percussiva, só mudam tom/duração) — uma escolha deliberada
-  para entregar o catálogo completo de uma vez, mantendo o jogo 100%
-  offline/sem áudio externo; 10 palavras "âncora" citadas pelo próprio usuário
-  (helicóptero, violoncelo, liquidificador, ventilador, motosserra,
-  retroescavadeira, bicicleta, caminhonete, jaguatirica, elefante) receberam
-  ajuste manual fino de parâmetros para soarem mais características.
+- **Gravações reais**: até a v8 os sons eram sintetizados pela Web Audio API.
+  Desde dezembro de 2026 cada som do catálogo é uma gravação real de uso livre
+  (BigSoundBank.com, CC0, e amostras de instrumentos da University of Iowa,
+  sem restrições). A origem de cada um está em [CREDITOS.md](CREDITOS.md).
 - **Bônus de derivados/sinônimos (a novidade pedida pelo usuário)**: ao digitar
   a resposta de uma fase, cada som ouvido pode ser respondido com a palavra
   obrigatória **e opcionalmente até 5 palavras derivadas/relacionadas**,
@@ -174,11 +165,10 @@ duração > 0."
 
 ## Decisões de implementação (vale a pena saber)
 
-- **Sons 100% sintéticos.** Para não depender de arquivos de áudio externos
-  (licenciamento, download, hospedagem), todo o catálogo — Chuva, Sino, Mar, Pássaro,
-  Trovão, Passos, Fogueira, Torneira, Telefone, Campainha, além dos pacotes extras da
-  loja — é gerado ao vivo com osciladores e ruído filtrado da Web Audio API. São
-  representações estilizadas e reconhecíveis, não gravações realistas.
+- **Gravações reais, guardadas no próprio jogo.** Os sons do catálogo são arquivos
+  MP3 pequenos na pasta `sounds/` (cerca de 3 MB no total), servidos junto com o
+  jogo e guardados pelo service worker para funcionar offline. Os sons de aviso
+  (vitória, erro e tique-taque do cronômetro) também são gravações reais.
 - **"Ranking Global" é, na prática, local.** A regra explícita do projeto foi
   "nenhum servidor externo, apenas `localStorage`". Sem backend não existe como
   sincronizar um ranking entre dispositivos diferentes — então o ranking mostra
