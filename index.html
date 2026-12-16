@@ -137,14 +137,21 @@
             Modo simples: digite só as palavras separadas por espaço. Modo com bônus: separe cada som por
             vírgula e inclua, depois da palavra, uma ou mais palavras relacionadas (ex.: "chuva molhado raio,
             vento rajada"). Veja a tela Como Jogar para a explicação completa. Pressione Enter para responder.
-            Tecla Control esquerda para ouvir a sequência novamente (uma vez por fase). F2 anuncia o tempo
-            restante sem apagar o que você digitou. F4 ou Escape pausa o cronômetro e cancela a fala.
+            Tecla Control esquerda para ouvir a sequência novamente (uma vez por fase). F2, ou o botão Tempo
+            restante, anuncia o tempo sem apagar o que você digitou. F4, Escape ou o botão Pausar pausa o
+            cronômetro e cancela a fala.
           </p>
         </div>
         <div class="game-actions">
           <button type="submit" class="btn btn-primary" id="btn-submit-answer" disabled>Enviar resposta</button>
           <button type="button" class="btn btn-secondary" id="btn-replay" data-action="replay" disabled>
             🔁 Ouvir novamente (Control esquerdo)
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-time" data-action="announce-time" disabled>
+            ⏱️ Tempo restante (F2)
+          </button>
+          <button type="button" class="btn btn-secondary" id="btn-pause" data-action="toggle-pause" aria-pressed="false" disabled>
+            ⏸️ Pausar (F4)
           </button>
           <button type="button" class="btn btn-tertiary" data-action="quit-game">Desistir e voltar</button>
         </div>
@@ -270,6 +277,16 @@
             nem apagar o que você já digitou; F3 anuncia seu nível, pontuação, moedas e experiência;
             F4 — ou Escape, mas só durante a fase de digitação — pausa o cronômetro e cancela a fala
             em andamento; pressione de novo para retomar.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Jogando pelo toque, no celular ou tablet. Na tela da fase, abaixo do campo de resposta, há botões para tudo o que os atalhos de teclado fazem: Enviar resposta; Ouvir novamente, que repete a sequência uma vez por fase; Tempo restante, que fala quantos segundos faltam; e Pausar, que para o cronômetro e a fala. Quando pausado, o mesmo botão passa a se chamar Continuar.">
+          <h2>📱 Jogando pelo toque</h2>
+          <p>No celular ou tablet, a tela da fase tem botões para tudo o que os atalhos fazem:
+            <strong>Enviar resposta</strong>; <strong>Ouvir novamente</strong> (uma vez por fase);
+            <strong>Tempo restante</strong>, que fala quantos segundos faltam; e
+            <strong>Pausar</strong>, que para o cronômetro e a fala. Pausado, o mesmo botão vira
+            <strong>Continuar</strong>.</p>
         </div>
 
         <div class="tutorial-item" role="listitem" tabindex="0" data-list-item

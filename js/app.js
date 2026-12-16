@@ -41,6 +41,8 @@
     el.answerInput = document.getElementById("answer-input");
     el.btnSubmitAnswer = document.getElementById("btn-submit-answer");
     el.btnReplay = document.getElementById("btn-replay");
+    el.btnPause = document.getElementById("btn-pause");
+    el.btnTime = document.getElementById("btn-time");
 
     el.resultHeading = document.getElementById("result-heading");
     el.resultBody = document.getElementById("result-body");
@@ -407,8 +409,11 @@
     el.answerInput.disabled = true;
     el.btnSubmitAnswer.disabled = true;
     el.btnReplay.disabled = true;
+    el.btnPause.disabled = true;
+    el.btnTime.disabled = true;
     announcedTimeWarnings = new Set();
     manualPauseActive = false;
+    setPauseButtonPaused(false);
 
     showScreen("game");
 
@@ -489,6 +494,8 @@
       el.answerInput.disabled = false;
       el.btnSubmitAnswer.disabled = false;
       el.btnReplay.disabled = false;
+      el.btnPause.disabled = false;
+      el.btnTime.disabled = false;
       el.timerDisplay.textContent = `${payload.remainingSeconds}s`;
       el.timerDisplay.classList.remove("is-low");
       suppressNextFocusAnnounce = el.answerInput;
@@ -497,6 +504,9 @@
       el.answerInput.disabled = true;
       el.btnSubmitAnswer.disabled = true;
       el.btnReplay.disabled = true;
+      el.btnPause.disabled = true;
+      el.btnTime.disabled = true;
+      setPauseButtonPaused(false);
       el.gamePhaseStatus.textContent = "Verificando resposta...";
     } else if (state === States.RESULT) {
       showResult(payload);
@@ -563,9 +573,17 @@
   function quitGame() {
     if (game) game.reset();
     manualPauseActive = false;
+    setPauseButtonPaused(false);
     replayInProgress = false;
     goCampaign();
     EcoSpeech.speak("Partida encerrada.", { interrupt: true });
+  }
+
+  /** Atualiza o botão de toque "Pausar"/"Continuar" (mesma ação do F4/Escape). */
+  function setPauseButtonPaused(paused) {
+    if (!el.btnPause) return;
+    el.btnPause.textContent = paused ? "▶️ Continuar (F4)" : "⏸️ Pausar (F4)";
+    el.btnPause.setAttribute("aria-pressed", paused ? "true" : "false");
   }
 
   function toggleManualPause() {
@@ -582,6 +600,7 @@
     }
     if (manualPauseActive) {
       manualPauseActive = false;
+      setPauseButtonPaused(false);
       game.resumeTimer();
       el.answerInput.disabled = false;
       el.btnSubmitAnswer.disabled = false;
@@ -598,11 +617,12 @@
       el.answerInput.focus();
     } else {
       manualPauseActive = true;
+      setPauseButtonPaused(true);
       game.pauseTimer();
       el.answerInput.disabled = true;
       el.btnSubmitAnswer.disabled = true;
       el.btnReplay.disabled = true;
-      EcoSpeech.speak("Rodada pausada e fala cancelada. Pressione F4 ou Escape para continuar.", {
+      EcoSpeech.speak("Rodada pausada e fala cancelada. Toque em Continuar, ou pressione F4 ou Escape, para retomar.", {
         interrupt: true,
         assertive: true
       });
@@ -1141,6 +1161,12 @@
           break;
         case "replay":
           handleReplay();
+          break;
+        case "toggle-pause":
+          toggleManualPause();
+          break;
+        case "announce-time":
+          announceRemainingTime();
           break;
         case "quit-game":
           quitGame();

@@ -256,6 +256,15 @@ input[type="range"] {
   background: #2a3244;
 }
 
+/* Botão secundário desligado (ex.: "Ouvir novamente" durante a pausa) precisa parecer
+   desligado para quem enxerga, igual ao botão principal. */
+.btn-secondary:disabled {
+  background: var(--bg-elevated);
+  color: #8a8f9c;
+  border-color: #2a3040;
+  cursor: not-allowed;
+}
+
 .btn-tertiary {
   background: transparent;
   color: var(--text-muted);

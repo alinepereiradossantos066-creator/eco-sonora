@@ -16,7 +16,7 @@
 
 importScripts("./js/sound-files.js"); // define self.ECO_SOUND_FILES
 
-const CACHE_VERSION = "eco-sonora-v6";
+const CACHE_VERSION = "eco-sonora-v7";
 const CACHE_NAME = `eco-sonora-cache-${CACHE_VERSION}`;
 
 const APP_SHELL = [
