@@ -123,6 +123,32 @@ node tools/process-sounds.mjs chuva gato # só alguns
 A ferramenta baixa a gravação original, escolhe o trecho mais forte, corta,
 ajusta o volume e atualiza `js/sound-files.js` e `CREDITOS.md`.
 
+## Músicas de fundo
+
+Cada tela tem uma música de fundo com um clima próprio. Todas são do OpenGameArt.org,
+em domínio público (CC0), e os créditos estão em [CREDITOS-MUSICAS.md](CREDITOS-MUSICAS.md).
+
+| Tela | Clima | Arquivo |
+|---|---|---|
+| Entrada (apelido e e-mail) | boas-vindas | `music/boas-vindas.mp3` |
+| Menu, Ranking, Configurações, Como Jogar | acolhedora | `music/acolhedora.mp3` |
+| Galeria de Sons | solene | `music/solene.mp3` |
+| Loja | animada | `music/loja.mp3` |
+| Campanha, fase e resultado | competitiva e tensa | `music/campanha.mp3` |
+
+- **A música nunca compete com o jogo**: abaixa sozinha enquanto a narração fala e
+  some por completo enquanto um som ou a sequência da fase está tocando
+  (`js/music-manager.js`, usando `EcoAudio.isBusy()`).
+- **Para quando o app vai para segundo plano** (outro app, tela bloqueada) e volta ao retornar.
+- **Ligar/desligar**: botão "🎵 Música" no topo de todas as telas (inclusive a de entrada)
+  e a caixa "Música de fundo" em Configurações. A escolha fica salva no aparelho.
+- Os navegadores só tocam áudio depois de um toque ou tecla, então a primeira música
+  começa no primeiro gesto da pessoa.
+- Para trocar uma música: mude `tools/music-picks.json` e rode
+  `node tools/process-music.mjs` (precisa do ffmpeg). A ferramenta baixa, encurta,
+  ajusta o volume e regenera `music/`, `js/music-files.js` e `CREDITOS-MUSICAS.md`.
+  Lembre de subir `CACHE_VERSION` em `sw.js`.
+
 ## Catálogo v8 e bônus de derivados
 
 - **170 sons no total**: 10 na base (sempre disponíveis) + 16 pacotes temáticos

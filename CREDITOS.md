@@ -4,6 +4,8 @@ Todos os sons do Eco Sonora (o catálogo e os sons de aviso do jogo) são grava�
 reais de uso livre.
 Nenhum foi gerado por inteligência artificial.
 
+As músicas de fundo de cada tela têm os créditos em [CREDITOS-MUSICAS.md](CREDITOS-MUSICAS.md).
+
 - **BigSoundBank.com**: gravações de Joseph Sardin, em domínio público (CC0 1.0).
   "Additional sounds: Joseph SARDIN - BigSoundBank.com"
 - **University of Iowa Electronic Music Studios**: amostras de instrumentos musicais,

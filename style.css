@@ -123,6 +123,12 @@ p {
   color: var(--text-muted);
 }
 
+/* Botão de ligar/desligar a música, sempre visível no topo (inclusive na tela de entrada). */
+.btn-music {
+  padding: 0.5rem 0.85rem;
+  font-size: 0.95rem;
+}
+
 .voice-warning {
   background: var(--danger);
   color: var(--danger-contrast);

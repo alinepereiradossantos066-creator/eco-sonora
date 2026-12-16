@@ -59,10 +59,44 @@
     el.pitchValue = document.getElementById("pitch-value");
     el.btnTestVoice = document.getElementById("btn-test-voice");
     el.settingVibration = document.getElementById("setting-vibration");
+    el.settingMusic = document.getElementById("setting-music");
+    el.btnMusic = document.getElementById("btn-music");
     el.resetConfirmRow = document.getElementById("reset-confirm-row");
   }
 
+  /** Clima musical de cada tela (arquivos em music/, ver music-manager.js). */
+  const MUSIC_BY_SCREEN = {
+    login: "boas-vindas",
+    menu: "acolhedora",
+    ranking: "acolhedora",
+    settings: "acolhedora",
+    tutorial: "acolhedora",
+    gallery: "solene",
+    shop: "loja",
+    campaign: "campanha",
+    game: "campanha",
+    result: "campanha"
+  };
+
+  /** Mostra a escolha de música atual no botão do topo e na tela de Configurações. */
+  function renderMusicToggle() {
+    const on = EcoMusic.isEnabled();
+    el.btnMusic.textContent = on ? "🎵 Música: ligada" : "🔇 Música: desligada";
+    el.btnMusic.setAttribute("aria-pressed", on ? "true" : "false");
+    el.settingMusic.checked = on;
+  }
+
+  function setMusicEnabled(on) {
+    EcoMusic.setEnabled(on);
+    renderMusicToggle();
+    EcoSpeech.speak(on ? "Música de fundo ligada." : "Música de fundo desligada.", {
+      interrupt: true,
+      assertive: true
+    });
+  }
+
   function showScreen(id, { announce } = {}) {
+    EcoMusic.setMood(MUSIC_BY_SCREEN[id] || null);
     document.querySelectorAll(".screen").forEach((section) => {
       section.hidden = section.dataset.screen !== id;
     });
@@ -1086,6 +1120,8 @@
       EcoSpeech.speak("Esta é a velocidade e o tom atuais da voz do Eco Sonora.", { interrupt: true });
     });
 
+    el.settingMusic.addEventListener("change", () => setMusicEnabled(el.settingMusic.checked));
+
     el.settingVibration.addEventListener("change", () => {
       EcoAudio.setVibrationEnabled(el.settingVibration.checked);
       EcoStorage.saveSettings({ vibration: el.settingVibration.checked });
@@ -1161,6 +1197,9 @@
           break;
         case "replay":
           handleReplay();
+          break;
+        case "toggle-music":
+          setMusicEnabled(!EcoMusic.isEnabled());
           break;
         case "toggle-pause":
           toggleManualPause();
@@ -1311,6 +1350,7 @@
     wireListArrowNavigation();
     wireGameFocusFallback();
     registerServiceWorker();
+    renderMusicToggle();
 
     currentUser = EcoStorage.getCurrentUser();
     if (currentUser) {

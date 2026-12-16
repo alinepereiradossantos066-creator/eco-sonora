@@ -24,6 +24,9 @@
       <span aria-hidden="true">🔊</span> Eco Sonora
     </p>
     <p id="header-player-info" class="header-player-info" aria-live="off"></p>
+    <button type="button" class="btn btn-secondary btn-music" id="btn-music" data-action="toggle-music" aria-pressed="true">
+      🎵 Música: ligada
+    </button>
   </header>
 
   <!-- Aviso visível (além de falado) para o caso raro em que o navegador não tem
@@ -220,6 +223,11 @@
           <input type="checkbox" id="setting-vibration" checked />
           <label for="setting-vibration">Vibração ativada (dispositivos compatíveis)</label>
         </div>
+
+        <div class="field field-checkbox">
+          <input type="checkbox" id="setting-music" checked />
+          <label for="setting-music">Música de fundo (abaixa sozinha durante a narração e some enquanto os sons da fase tocam)</label>
+        </div>
       </form>
 
       <hr class="divider" />
@@ -374,6 +382,8 @@
   <script src="js/speech-manager.js"></script>
   <script src="js/sound-files.js"></script>
   <script src="js/audio-manager.js"></script>
+  <script src="js/music-files.js"></script>
+  <script src="js/music-manager.js"></script>
   <script src="js/derivatives-data.js"></script>
   <script src="js/game.js"></script>
   <script src="js/app.js"></script>

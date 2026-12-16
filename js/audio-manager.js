@@ -19,6 +19,18 @@
 const EcoAudio = (() => {
   let ctx = null;
   let vibrationEnabled = true;
+  // Quantos sons do jogo estão tocando agora (um som avulso ou uma sequência inteira,
+  // contando os intervalos entre os sons). A música de fundo (music-manager.js) fica
+  // em silêncio enquanto isso for maior que zero, para não atrapalhar a escuta.
+  let busyCount = 0;
+
+  function isBusy() {
+    return busyCount > 0;
+  }
+
+  function getContext() {
+    return ensureContext();
+  }
 
   function ensureContext() {
     if (!ctx) {
@@ -310,11 +322,13 @@ const EcoAudio = (() => {
     const src = c.createBufferSource();
     src.buffer = buffer;
     src.connect(c.destination);
+    busyCount++;
     await new Promise((resolve) => {
       let done = false;
       const finish = () => {
         if (done) return;
         done = true;
+        busyCount--;
         resolve();
       };
       src.onended = finish;
@@ -333,12 +347,17 @@ const EcoAudio = (() => {
   async function playSequence(keys, intervalMs, onEach) {
     // Carrega tudo antes de começar, para o ritmo entre os sons ficar regular.
     await preloadSounds(keys);
-    for (let i = 0; i < keys.length; i++) {
-      if (typeof onEach === "function") onEach(i, keys[i]);
-      await playSound(keys[i]);
-      if (i < keys.length - 1) {
-        await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    busyCount++;
+    try {
+      for (let i = 0; i < keys.length; i++) {
+        if (typeof onEach === "function") onEach(i, keys[i]);
+        await playSound(keys[i]);
+        if (i < keys.length - 1) {
+          await new Promise((resolve) => setTimeout(resolve, intervalMs));
+        }
       }
+    } finally {
+      busyCount--;
     }
   }
 
@@ -412,6 +431,8 @@ const EcoAudio = (() => {
 
   return {
     unlock,
+    getContext,
+    isBusy,
     setVibrationEnabled,
     vibrate,
     playSound,

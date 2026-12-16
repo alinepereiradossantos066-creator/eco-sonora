@@ -5,7 +5,8 @@
  * jogo funcione 100% offline após a primeira visita. Não depende de
  * nenhum servidor externo: apenas cacheia os arquivos estáticos do
  * próprio jogo (HTML, CSS, JS, manifest, ícones e as gravações da
- * pasta sounds/, listadas em js/sound-files.js).
+ * pasta sounds/, listadas em js/sound-files.js, e as músicas de fundo
+ * da pasta music/, listadas em js/music-files.js).
  *
  * Estratégia:
  *  - install  -> pré-cacheia todo o app shell.
@@ -15,8 +16,9 @@
  */
 
 importScripts("./js/sound-files.js"); // define self.ECO_SOUND_FILES
+importScripts("./js/music-files.js"); // define self.ECO_MUSIC_FILES
 
-const CACHE_VERSION = "eco-sonora-v7";
+const CACHE_VERSION = "eco-sonora-v8";
 const CACHE_NAME = `eco-sonora-cache-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -28,12 +30,15 @@ const APP_SHELL = [
   "./js/speech-manager.js",
   "./js/sound-files.js",
   "./js/audio-manager.js",
+  "./js/music-files.js",
+  "./js/music-manager.js",
   "./js/derivatives-data.js",
   "./js/game.js",
   "./js/app.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  ...Object.values(self.ECO_SOUND_FILES || {}).map((s) => "./" + s.file)
+  ...Object.values(self.ECO_SOUND_FILES || {}).map((s) => "./" + s.file),
+  ...Object.values(self.ECO_MUSIC_FILES || {}).map((m) => "./" + m.file)
 ];
 
 self.addEventListener("install", (event) => {
