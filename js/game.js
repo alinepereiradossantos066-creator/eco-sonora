@@ -63,7 +63,7 @@ const BADGES = {
   VOCABULARIO_AMPLO: { id: "VOCABULARIO_AMPLO", label: "Vocabulário Amplo", desc: "Digitou 50 ou mais derivados válidos ao longo das partidas." }
 };
 
-/** Máximo de derivados válidos que contam por som: 1 obrigatório + 4 opcionais. */
+/** Máximo de derivados válidos que contam por som (além da palavra principal obrigatória). */
 const MAX_DERIVATIVES_PER_WORD = 5;
 
 // ----------------------------------------------------------------

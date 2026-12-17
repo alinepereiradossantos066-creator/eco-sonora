@@ -795,6 +795,9 @@
   }
 
   function showResult(result) {
+    // Conquistas que a pessoa já tinha antes desta partida: não são anunciadas de novo
+    // como "desbloqueadas" na tela de resultado (só as realmente novas aparecem).
+    const badgesBefore = (currentUser.stats.badges || []).slice();
     const willHaveGamesPlayed = (currentUser.stats.gamesPlayed || 0) + 1;
     if (willHaveGamesPlayed >= 5 && !currentUser.stats.badges.includes("PERSISTENTE")) {
       result.badgesUnlocked = (result.badgesUnlocked || []).concat(["PERSISTENTE"]);
@@ -840,6 +843,7 @@
       result.reason === "timeout" ? "O tempo acabou." : result.reason === "wrong" ? "A resposta não bateu com a sequência." : "";
 
     const badgeNames = result.badgesUnlocked
+      .filter((id, i, all) => !badgesBefore.includes(id) && all.indexOf(id) === i)
       .map((id) => EcoGame.Badges[id] && EcoGame.Badges[id].label)
       .filter(Boolean);
 
