@@ -694,5 +694,41 @@
  "ui_erro": {
   "start": 0.06,
   "duration": 2
+ },
+ "acao_ziper": {
+  "start": 0,
+  "duration": 0.9
+ },
+ "acao_roupa": {
+  "start": 0.28,
+  "duration": 1.4
+ },
+ "acao_calcado": {
+  "start": 0.12,
+  "duration": 0.9
+ },
+ "acao_moedas": {
+  "start": 0.02,
+  "duration": 0.84
+ },
+ "acao_caixa": {
+  "start": 0.06,
+  "duration": 0.14
+ },
+ "acao_beber": {
+  "start": 9.42,
+  "duration": 1.58
+ },
+ "acao_chave": {
+  "start": 0.92,
+  "duration": 2
+ },
+ "acao_bolhas": {
+  "start": 23.48,
+  "duration": 1.58
+ },
+ "acao_pegar": {
+  "start": 4.18,
+  "duration": 1.12
  }
 }

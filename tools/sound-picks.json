@@ -794,5 +794,59 @@
   "title": "Gong, strong #2",
   "max": 2,
   "label": "Aviso: fase perdida"
+ },
+ "acao_ziper": {
+  "id": "0270",
+  "title": "Zipper #2",
+  "max": 1.2,
+  "label": "Ação: abrir a mochila"
+ },
+ "acao_roupa": {
+  "id": "1104",
+  "title": "Synthetic Coat Rubbed",
+  "max": 1.4,
+  "label": "Ação: vestir ou tirar roupa"
+ },
+ "acao_calcado": {
+  "id": "3447",
+  "title": "Shoe Squeak #1",
+  "max": 1.2,
+  "label": "Ação: calçar"
+ },
+ "acao_moedas": {
+  "id": "0339",
+  "title": "Coin in cup #1",
+  "max": 1.2,
+  "label": "Ação: moedas"
+ },
+ "acao_caixa": {
+  "id": "1417",
+  "title": "Beep of a Cash Register #1",
+  "max": 1,
+  "label": "Ação: compra no Mercador"
+ },
+ "acao_beber": {
+  "id": "3247",
+  "title": "Drink from the gourd #1",
+  "max": 2,
+  "label": "Ação: beber"
+ },
+ "acao_chave": {
+  "id": "2425",
+  "title": "Keys and lock #5",
+  "max": 2,
+  "label": "Ação: chave"
+ },
+ "acao_bolhas": {
+  "id": "0150",
+  "title": "Water bubbles",
+  "max": 1.6,
+  "label": "Ação: poção borbulhando"
+ },
+ "acao_pegar": {
+  "id": "0576",
+  "title": "Canvas bag on floor",
+  "max": 1.2,
+  "label": "Ação: guardar ou largar item"
  }
 }

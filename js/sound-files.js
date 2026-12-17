@@ -177,5 +177,14 @@ self.ECO_SOUND_FILES = {
   "ui_tique": { file: "sounds/ui_tique.mp3", title: "Clock", source: "https://bigsoundbank.com/sound-s0007.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
   "ui_batida": { file: "sounds/ui_batida.mp3", title: "Bass Tom, #1", source: "https://bigsoundbank.com/sound-s2338.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
   "ui_vitoria": { file: "sounds/ui_vitoria.mp3", title: "Glockenspiel", source: "https://bigsoundbank.com/sound-s0920.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
-  "ui_erro": { file: "sounds/ui_erro.mp3", title: "Gong, strong #2", source: "https://bigsoundbank.com/sound-s1484.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" }
+  "ui_erro": { file: "sounds/ui_erro.mp3", title: "Gong, strong #2", source: "https://bigsoundbank.com/sound-s1484.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
+  "acao_ziper": { file: "sounds/acao_ziper.mp3", title: "Zipper #2", source: "https://bigsoundbank.com/sound-s0270.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
+  "acao_roupa": { file: "sounds/acao_roupa.mp3", title: "Synthetic Coat Rubbed", source: "https://bigsoundbank.com/sound-s1104.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
+  "acao_calcado": { file: "sounds/acao_calcado.mp3", title: "Shoe Squeak #1", source: "https://bigsoundbank.com/sound-s3447.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
+  "acao_moedas": { file: "sounds/acao_moedas.mp3", title: "Coin in cup #1", source: "https://bigsoundbank.com/sound-s0339.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
+  "acao_caixa": { file: "sounds/acao_caixa.mp3", title: "Beep of a Cash Register #1", source: "https://bigsoundbank.com/sound-s1417.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
+  "acao_beber": { file: "sounds/acao_beber.mp3", title: "Drink from the gourd #1", source: "https://bigsoundbank.com/sound-s3247.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
+  "acao_chave": { file: "sounds/acao_chave.mp3", title: "Keys and lock #5", source: "https://bigsoundbank.com/sound-s2425.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
+  "acao_bolhas": { file: "sounds/acao_bolhas.mp3", title: "Water bubbles", source: "https://bigsoundbank.com/sound-s0150.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" },
+  "acao_pegar": { file: "sounds/acao_pegar.mp3", title: "Canvas bag on floor", source: "https://bigsoundbank.com/sound-s0576.html", author: "Joseph Sardin (BigSoundBank)", license: "CC0 1.0" }
 };

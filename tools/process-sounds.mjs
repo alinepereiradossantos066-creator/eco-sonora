@@ -216,6 +216,10 @@ As músicas de fundo de cada tela têm os créditos em [CREDITOS-MUSICAS.md](CRE
 Os arquivos em \`sounds/\` são trechos curtos das gravações originais
 (cortados e com o volume ajustado por \`tools/process-sounds.mjs\`).
 
+Os sons dos personagens, em \`characters/\`, são misturas desses mesmos trechos
+(com eco, mudança de velocidade e posição esquerda/direita), feitas por
+\`tools/make-character-sounds.mjs\`. Valem os mesmos créditos e licenças da tabela abaixo.
+
 | Som no jogo | Gravação original | Autor | Licença |
 |---|---|---|---|
 ${rows.join("\n")}

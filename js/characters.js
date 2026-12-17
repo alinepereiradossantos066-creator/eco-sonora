@@ -43,7 +43,7 @@ const EcoCharacters = (() => {
       name: "Mensageira da Chuva",
       emoji: "🌧️",
       intro: "Ela chega com as primeiras gotas, o trovão ao longe e um sino anunciando boas novas.",
-      ability: "Suas poções duram mais. Esta habilidade passa a valer quando a mochila chegar ao jogo."
+      ability: "As poções que ela toma valem por 2 fases, em vez de 1."
     },
     {
       id: "maestro",
@@ -64,7 +64,7 @@ const EcoCharacters = (() => {
       name: "Cozinheira",
       emoji: "🍲",
       intro: "Óleo chiando na panela, colher mexendo e alguém provando a comida.",
-      ability: "Comidas recuperam mais energia. Esta habilidade passa a valer quando a mochila chegar ao jogo."
+      ability: "Comidas e bebidas recuperam 50% a mais de energia."
     },
     {
       id: "astronauta",

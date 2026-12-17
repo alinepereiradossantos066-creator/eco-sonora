@@ -87,6 +87,25 @@
       </div>
     </section>
 
+    <!-- ============ TELA: MOCHILA ============ -->
+    <section id="screen-bag" class="screen" data-screen="bag" hidden aria-labelledby="bag-heading">
+      <h1 id="bag-heading" tabindex="-1">Mochila</h1>
+      <p id="bag-summary" class="screen-intro"></p>
+      <div id="bag-content">
+        <h2 id="bag-items-heading">Itens na mochila</h2>
+        <div id="bag-list" class="pack-grid" role="list" aria-labelledby="bag-items-heading" data-arrow-list></div>
+        <div id="bag-item-actions" hidden>
+          <p id="bag-item-selected" class="screen-intro"></p>
+          <div id="bag-item-buttons" class="game-actions"></div>
+        </div>
+        <h2 id="bag-worn-heading">Vestido agora</h2>
+        <div id="bag-worn-list" class="game-actions" aria-labelledby="bag-worn-heading"></div>
+      </div>
+      <div class="game-actions">
+        <button type="button" class="btn btn-secondary" id="btn-bag-back">Voltar</button>
+      </div>
+    </section>
+
     <!-- ============ TELA: MENU ============ -->
     <section id="screen-menu" class="screen" data-screen="menu" hidden aria-labelledby="menu-heading">
       <h1 id="menu-heading" tabindex="-1">Menu principal</h1>
@@ -99,6 +118,9 @@
         <button type="button" class="btn btn-menu" data-action="go-character">
           <span aria-hidden="true">🎭</span> Meu personagem
         </button>
+        <button type="button" class="btn btn-menu" data-action="go-bag">
+          <span aria-hidden="true">🎒</span> Mochila (F6)
+        </button>
         <button type="button" class="btn btn-menu" data-action="go-campaign">
           <span aria-hidden="true">🏁</span> Campanha (10 níveis)
         </button>
@@ -109,7 +131,7 @@
           <span aria-hidden="true">🏆</span> Ranking
         </button>
         <button type="button" class="btn btn-menu" data-action="go-shop">
-          <span aria-hidden="true">🛒</span> Loja
+          <span aria-hidden="true">🛒</span> Mercador
         </button>
         <button type="button" class="btn btn-menu" data-action="go-settings">
           <span aria-hidden="true">⚙️</span> Configurações
@@ -228,9 +250,12 @@
 
     <!-- ============ TELA: LOJA ============ -->
     <section id="screen-shop" class="screen" data-screen="shop" hidden aria-labelledby="shop-heading">
-      <h1 id="shop-heading" tabindex="-1">Loja</h1>
+      <h1 id="shop-heading" tabindex="-1">Mercador</h1>
       <p id="shop-balance" class="screen-intro"></p>
-      <p class="screen-intro">Use Tab/Shift+Tab ou as setas para cima e para baixo para navegar pelos pacotes.</p>
+      <p class="screen-intro">Use Tab/Shift+Tab ou as setas para cima e para baixo para navegar. O que você compra aqui vai para a mochila.</p>
+      <h2 id="shop-items-heading">Comida, bebida, poções e roupas</h2>
+      <div id="shop-items" class="pack-grid" role="list" aria-labelledby="shop-items-heading" data-arrow-list></div>
+      <h2 id="shop-packs-heading">Pacotes de sons</h2>
       <div id="shop-list" class="pack-grid" role="list" aria-label="Pacotes de sons disponíveis para compra" data-arrow-list></div>
       <button type="button" class="btn btn-secondary" data-action="back-menu">Voltar ao menu</button>
     </section>
@@ -302,6 +327,12 @@
              aria-label="Prova de Iniciação. Antes de liberar a Campanha, quem está começando passa por três provas: a Prova do Ouvido, em que você ouve um som e escolhe o nome dele; a Prova da Memória, em que você ouve três sons e digita na ordem; e a Prova do Desafio, em que um som fica escondido no meio de um barulho. Errar não tira nada: a prova recomeça, e depois de dois erros você ganha uma dica. Quem vence as três abre o portão e ganha 10 moedas.">
           <h2>🚪 Prova de Iniciação</h2>
           <p>Antes de liberar a Campanha, quem está começando passa por três provas: a Prova do Ouvido, em que você ouve um som e escolhe o nome dele; a Prova da Memória, em que você ouve três sons e digita na ordem; e a Prova do Desafio, em que um som fica escondido no meio de um barulho. Errar não tira nada: a prova recomeça, e depois de dois erros você ganha uma dica. Quem vence as três abre o portão e ganha 10 moedas.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Mochila e energia. Quem passa na Prova de Iniciação ganha uma mochila com 10 espaços. Abra com a tecla F6, ou pela opção Mochila no menu. Na mochila você come, bebe, toma poções e veste roupas e calçados, cada um com seu som. Cada fase gasta energia. Com a energia abaixo de 30, a fase começa com menos tempo, mas você nunca fica impedido de jogar: coma ou beba algo para recuperar. Poções valem para a próxima fase, e roupas e calçados dão bônus enquanto estiverem vestidos. Comida, bebida, poções e roupas são compradas no Mercador, com as moedas que você ganha.">
+          <h2>🎒 Mochila e energia</h2>
+          <p>Quem passa na Prova de Iniciação ganha uma mochila com 10 espaços. Abra com a tecla F6, ou pela opção Mochila no menu. Na mochila você come, bebe, toma poções e veste roupas e calçados, cada um com seu som. Cada fase gasta energia. Com a energia abaixo de 30, a fase começa com menos tempo, mas você nunca fica impedido de jogar: coma ou beba algo para recuperar. Poções valem para a próxima fase, e roupas e calçados dão bônus enquanto estiverem vestidos. Comida, bebida, poções e roupas são compradas no Mercador, com as moedas que você ganha.</p>
         </div>
 
         <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
@@ -428,6 +459,7 @@
   <script src="js/music-files.js"></script>
   <script src="js/music-manager.js"></script>
   <script src="js/characters.js"></script>
+  <script src="js/items.js"></script>
   <script src="js/derivatives-data.js"></script>
   <script src="js/game.js"></script>
   <script src="js/app.js"></script>

@@ -70,6 +70,7 @@
   const MUSIC_BY_SCREEN = {
     login: "boas-vindas",
     initiation: "solene",
+    bag: "acolhedora",
     character: "boas-vindas",
     menu: "acolhedora",
     ranking: "acolhedora",
@@ -160,7 +161,8 @@
       goCharacter({ firstTime: true, welcomeText });
       return;
     }
-    goMenu(`${welcomeText} Você está jogando com ${c.name}.`, { sound: EcoCharacters.marcaFile(c.id) });
+    const gift = ensureBag() ? ` ${bagGiftText()}` : "";
+    goMenu(`${welcomeText} Você está jogando com ${c.name}.${gift}`, { sound: EcoCharacters.marcaFile(c.id) });
   }
 
   function goCharacter({ firstTime = false, welcomeText = "" } = {}) {
@@ -241,7 +243,7 @@
     if (myToken !== characterFocusToken || currentScreenId !== "character") return;
     const chosenText = `Você agora é ${c.name}! ${c.intro} Sua habilidade: ${c.ability}`;
     if (!initiationPassed()) goInitiation({ lead: chosenText });
-    else goMenu(chosenText);
+    else goMenu(ensureBag() ? `${chosenText} ${bagGiftText()}` : chosenText);
   }
 
   // ----------------------------------------------------------------
@@ -546,9 +548,10 @@
     iniHideAnswerAreas();
     EcoStorage.passInitiation(INITIATION_REWARD_COINS);
     refreshCurrentUser();
+    const gotBag = ensureBag();
     e.step.textContent = "O portão se abriu!";
     e.status.textContent =
-      `Você venceu as três provas e ganhou ${INITIATION_REWARD_COINS} moedas. A Campanha está liberada.`;
+      `Você venceu as três provas e ganhou ${INITIATION_REWARD_COINS} moedas e uma mochila. A Campanha está liberada.`;
     await EcoAudio.playFile(EcoCharacters.GATE_FILE);
     if (!iniAlive(token)) return;
     const c = currentCharacter();
@@ -561,12 +564,318 @@
     e.campaign.focus();
     EcoSpeech.speak(
       `O portão se abriu! ${c ? `${c.name} passou` : "Você passou"} na Prova de Iniciação e ganhou ${INITIATION_REWARD_COINS} moedas. ` +
-        "A Campanha está liberada. Pressione Enter para ir para a Campanha.",
+        `A Campanha está liberada.${gotBag ? ` ${bagGiftText()}` : ""} Pressione Enter para ir para a Campanha.`,
       { interrupt: true, assertive: true }
     );
   }
 
+  // ----------------------------------------------------------------
+  // Mochila, energia e Mercador (Etapa C) — regras em items.js
+  // ----------------------------------------------------------------
+
+  let bagReturnScreen = "menu";
+  let bagBusy = false; // enquanto toca o som de uma ação, outra não começa
+
+  /** Toca os sons de uma ação em sequência (ex.: rolha e depois bolhas). */
+  async function playActionSounds(action) {
+    for (const file of EcoItems.SOUNDS[action] || []) {
+      await EcoAudio.playFile(file);
+    }
+  }
+
+  /** Quem já passou na Prova (ou foi dispensado dela) recebe a mochila uma vez. */
+  function ensureBag() {
+    if (!currentUser || !initiationPassed() || !currentUser.character || EcoItems.hasBag(currentUser)) return false;
+    let granted = false;
+    EcoStorage.mutateCurrentUser((u) => {
+      granted = EcoItems.grantBag(u);
+    });
+    refreshCurrentUser();
+    return granted;
+  }
+
+  function bagGiftText() {
+    return "Você ganhou uma mochila! Dentro dela estão a Chave do Portão, um lanche e um presente do seu personagem. Abra com a tecla F6.";
+  }
+
+  function energyText() {
+    if (!EcoItems.hasBag(currentUser)) return "";
+    return `Energia: ${EcoItems.energyOf(currentUser)} de ${EcoItems.MAX_ENERGY}.`;
+  }
+
+  const SCREEN_OPENERS = {
+    menu: () => goMenu(),
+    gallery: () => goGallery(),
+    campaign: () => goCampaign(),
+    ranking: () => goRanking(),
+    shop: () => goShop(),
+    settings: () => goSettings(),
+    tutorial: () => goTutorial(),
+    character: () => goCharacter()
+  };
+
+  function goBag() {
+    if (!currentUser) return;
+    if (["login", "game", "initiation", "bag"].includes(currentScreenId)) {
+      if (currentScreenId === "game") {
+        EcoSpeech.speak("A mochila não abre durante a fase. Coma, beba ou tome poções antes de começar.", {
+          interrupt: true,
+          assertive: true
+        });
+      }
+      if (currentScreenId !== "bag") return;
+    }
+    if (currentScreenId !== "bag") bagReturnScreen = SCREEN_OPENERS[currentScreenId] ? currentScreenId : "menu";
+    if (!EcoItems.hasBag(currentUser)) {
+      EcoSpeech.speak(
+        "Você ainda não tem mochila. Ela é o prêmio da Prova de Iniciação: escolha Campanha no menu para fazer a prova.",
+        { interrupt: true, assertive: true }
+      );
+      return;
+    }
+    renderBag();
+    showScreen("bag");
+    playActionSounds("abrir").then(() => {
+      if (currentScreenId !== "bag") return;
+      EcoSpeech.speak(
+        `Mochila. ${bagSummaryText()} Use Tab ou as setas para ouvir cada item, e Enter para escolher o que fazer.`,
+        { toLiveRegion: true, assertive: true }
+      );
+    });
+  }
+
+  function bagSummaryText() {
+    const used = EcoItems.slotsUsed(currentUser);
+    const effects = (currentUser.effects || [])
+      .map((e) => EcoItems.get(e.id))
+      .filter(Boolean)
+      .map((i) => i.name);
+    return (
+      `${energyText()} ${used} de ${EcoItems.BAG_SLOTS} espaços ocupados.` +
+      (effects.length ? ` Poções ativas para a próxima fase: ${effects.join(", ")}.` : "")
+    );
+  }
+
+  function renderBag() {
+    const list = document.getElementById("bag-list");
+    const worn = document.getElementById("bag-worn-list");
+    document.getElementById("bag-summary").textContent = bagSummaryText();
+    document.getElementById("bag-item-actions").hidden = true;
+    list.innerHTML = "";
+    (currentUser.bag || []).forEach((slot, index) => {
+      const item = EcoItems.get(slot.id);
+      if (!item) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "grid-item-btn";
+      btn.setAttribute("role", "listitem");
+      btn.setAttribute("data-list-item", "");
+      btn.dataset.bagIndex = String(index);
+      btn.setAttribute("aria-label", EcoItems.describeSlot(slot));
+      btn.innerHTML = `
+        <span class="grid-item-icon" aria-hidden="true">${item.emoji}</span>
+        <span>${item.name}${slot.qty > 1 ? ` (${slot.qty})` : ""}</span>
+        <span class="grid-item-sub">${item.desc}</span>`;
+      btn.addEventListener("click", () => openBagItem(index));
+      list.appendChild(btn);
+    });
+    if (!list.children.length) {
+      list.innerHTML = `<p class="screen-intro">A mochila está vazia. Compre comida, bebida e poções no Mercador.</p>`;
+    }
+
+    worn.innerHTML = "";
+    ["roupa", "calcado"].forEach((kind) => {
+      const item = EcoItems.get(currentUser.equipped && currentUser.equipped[kind]);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-secondary";
+      if (item) {
+        b.textContent = `${kind === "roupa" ? "Tirar" : "Descalçar"} ${item.name}`;
+        b.setAttribute("aria-label", `${item.name}, vestido. ${item.desc} Ative para ${kind === "roupa" ? "tirar" : "descalçar"}.`);
+        b.addEventListener("click", () => bagUnequip(kind));
+      } else {
+        b.textContent = kind === "roupa" ? "Sem roupa especial" : "Sem calçado especial";
+        b.disabled = true;
+      }
+      worn.appendChild(b);
+    });
+  }
+
+  function openBagItem(index) {
+    if (bagBusy) return;
+    const slot = currentUser.bag[index];
+    const item = slot && EcoItems.get(slot.id);
+    if (!item) return;
+    const box = document.getElementById("bag-item-actions");
+    const buttons = document.getElementById("bag-item-buttons");
+    document.getElementById("bag-item-selected").textContent = `${item.emoji} ${item.name}${slot.qty > 1 ? ` (${slot.qty})` : ""}: o que fazer?`;
+    buttons.innerHTML = "";
+    const add = (label, fn) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-primary";
+      b.textContent = label;
+      b.addEventListener("click", fn);
+      buttons.appendChild(b);
+      return b;
+    };
+    const main = add(EcoItems.actionLabel(item), () => bagUse(index));
+    if (item.kind !== "chave") add(slot.qty > 1 ? "Largar um" : "Largar", () => bagDrop(index));
+    add("Cancelar", () => {
+      box.hidden = true;
+      focusBagItem(index);
+    }).className = "btn btn-secondary";
+    box.hidden = false;
+    suppressNextFocusAnnounce = main;
+    main.focus();
+    const labels = Array.from(buttons.children).map((b) => b.textContent);
+    EcoSpeech.speak(`${item.name}. Escolha: ${labels.join(", ")}.`, { interrupt: true, assertive: true });
+  }
+
+  function focusBagItem(index) {
+    const items = Array.from(document.querySelectorAll("#bag-list [data-list-item]"));
+    const target = items[Math.min(index, items.length - 1)] || document.getElementById("btn-bag-back");
+    suppressNextFocusAnnounce = target;
+    target.focus();
+  }
+
+  /** Executa uma mudança na mochila, toca o som da ação e depois fala o resultado. */
+  async function runBagAction(change, focusIndex) {
+    if (bagBusy) return;
+    let outcome = null;
+    EcoStorage.mutateCurrentUser((u) => {
+      outcome = change(u);
+    });
+    refreshCurrentUser();
+    renderBag();
+    focusBagItem(focusIndex);
+    if (!outcome) return;
+    EcoSpeech.stop();
+    if (outcome.ok && outcome.action) {
+      bagBusy = true;
+      try {
+        await playActionSounds(outcome.action);
+      } finally {
+        bagBusy = false;
+      }
+    }
+    if (currentScreenId !== "bag") return;
+    document.getElementById("bag-summary").textContent = bagSummaryText();
+    EcoSpeech.speak(outcome.text, { interrupt: true, assertive: true, toLiveRegion: true });
+  }
+
+  function bagUse(index) {
+    runBagAction((u) => EcoItems.useAt(u, index), index);
+  }
+
+  function bagDrop(index) {
+    runBagAction((u) => {
+      const slot = u.bag[index];
+      const item = slot && EcoItems.get(slot.id);
+      if (!item) return null;
+      EcoItems.removeAt(u, index, 1);
+      return { ok: true, action: "largar", item, text: `Você largou ${item.name}.` };
+    }, index);
+  }
+
+  function bagUnequip(kind) {
+    runBagAction((u) => EcoItems.unequip(u, kind), 0);
+  }
+
+  function leaveBag() {
+    const open = SCREEN_OPENERS[bagReturnScreen] || SCREEN_OPENERS.menu;
+    open();
+  }
+
+  // ----- Mercador: itens -----
+
+  function renderShopItems() {
+    const list = document.getElementById("shop-items");
+    list.innerHTML = "";
+    const hasBag = EcoItems.hasBag(currentUser);
+    EcoItems.LIST.filter((i) => i.price != null).forEach((item) => {
+      const canAfford = currentUser.stats.coins >= item.price;
+      const room = EcoItems.roomFor(currentUser, item.id) > 0;
+      const status = !hasBag
+        ? "precisa da mochila, ganha na Prova de Iniciação"
+        : !room
+        ? "a mochila está cheia"
+        : canAfford
+        ? `custa ${item.price} moedas`
+        : `custa ${item.price} moedas, moedas insuficientes`;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "grid-item-btn";
+      btn.setAttribute("role", "listitem");
+      btn.setAttribute("data-list-item", "");
+      btn.dataset.itemId = item.id;
+      btn.disabled = !hasBag || !room || !canAfford;
+      btn.setAttribute("aria-label", `${item.name}. ${EcoItems.KIND_LABEL[item.kind]}. ${item.desc} ${status}.`);
+      btn.innerHTML = `
+        <span class="grid-item-icon" aria-hidden="true">${item.emoji}</span>
+        <span>${item.name}</span>
+        <span class="grid-item-sub">${item.desc}</span>
+        <span class="grid-item-sub">${item.price} moedas</span>`;
+      if (!btn.disabled) btn.addEventListener("click", () => buyItem(item.id));
+      list.appendChild(btn);
+    });
+  }
+
+  async function buyItem(id) {
+    const item = EcoItems.get(id);
+    if (!item || bagBusy) return;
+    let ok = false;
+    EcoStorage.mutateCurrentUser((u) => {
+      if (u.stats.coins < item.price || EcoItems.roomFor(u, id) < 1) return;
+      u.stats.coins -= item.price;
+      ok = EcoItems.addItem(u, id, 1) === 1;
+    });
+    refreshCurrentUser();
+    renderShop();
+    const again = document.querySelector(`#shop-items [data-item-id="${id}"]`);
+    const target = again && !again.disabled ? again : document.getElementById("shop-heading");
+    suppressNextFocusAnnounce = target;
+    target.focus();
+    EcoSpeech.stop();
+    if (!ok) {
+      EcoSpeech.speak(`Não foi possível comprar. ${shopBalanceText()}`, { interrupt: true, assertive: true });
+      return;
+    }
+    bagBusy = true;
+    try {
+      await playActionSounds("comprar");
+      await playActionSounds("guardar");
+    } finally {
+      bagBusy = false;
+    }
+    if (currentScreenId !== "shop") return;
+    EcoSpeech.speak(`${item.name} guardado na mochila. ${shopBalanceText()}`, { interrupt: true, assertive: true });
+  }
+
+  /** Junta as habilidades do personagem com roupas, poções e energia para a fase que vai começar. */
+  let phaseNotes = [];
+  function preparePhaseModifiers() {
+    const base = currentUser ? EcoCharacters.modifiersFor(currentUser.character) : EcoCharacters.modifiersFor(null);
+    let extra = { mods: { extraSeconds: 0, bonusCoins: 0, secondChances: 0, replayCost: null }, notes: [] };
+    if (currentUser && EcoItems.hasBag(currentUser)) {
+      EcoStorage.mutateCurrentUser((u) => {
+        extra = EcoItems.preparePhase(u);
+      });
+      refreshCurrentUser();
+    }
+    const costs = [base.replayCost, extra.mods.replayCost].filter((c) => Number.isFinite(c));
+    game.setModifiers({
+      extraSeconds: base.extraSeconds + extra.mods.extraSeconds,
+      bonusCoins: base.bonusCoins + extra.mods.bonusCoins,
+      secondChances: base.secondChances + extra.mods.secondChances,
+      replayCost: costs.length ? Math.min(...costs) : null,
+      intervalMultiplier: base.intervalMultiplier
+    });
+    phaseNotes = extra.notes;
+  }
+
   function wireInitiation() {
+    document.getElementById("btn-bag-back").addEventListener("click", leaveBag);
     const e = iniEls();
     e.start.addEventListener("click", () => {
       EcoAudio.unlock();
@@ -605,7 +914,7 @@
   function goShop() {
     renderShop();
     showScreen("shop", {
-      announce: `Loja. ${shopBalanceText()} Use Tab ou as setas para cima e para baixo para navegar pelos pacotes.`
+      announce: `Mercador. Bem-vindo, viajante! ${shopBalanceText()} ${energyText()} Primeiro vêm comida, bebida, poções e roupas; depois, os pacotes de sons. Use Tab ou as setas para navegar.`
     });
   }
 
@@ -634,7 +943,8 @@
     }
     const { nickname, stats } = currentUser;
     const c = currentCharacter();
-    el.header.textContent = `${c ? `${c.emoji} ` : ""}${nickname} · Nível ${stats.playerLevel} · ${stats.coins} moedas · ${stats.xp} XP`;
+    const energy = EcoItems.hasBag(currentUser) ? ` · ⚡ ${EcoItems.energyOf(currentUser)}` : "";
+    el.header.textContent = `${c ? `${c.emoji} ` : ""}${nickname} · Nível ${stats.playerLevel} · ${stats.coins} moedas · ${stats.xp} XP${energy}`;
   }
 
   function menuSummaryText() {
@@ -642,7 +952,8 @@
     const { stats } = currentUser;
     const c = currentCharacter();
     const who = c ? ` Seu personagem: ${c.name}.` : "";
-    return `Olá, ${currentUser.nickname}.${who} Você tem ${stats.coins} moedas, ${stats.xp} pontos de experiência e já alcançou o nível ${stats.maxLevelReached || 0} da campanha.`;
+    const energy = EcoItems.hasBag(currentUser) ? ` ${energyText()}` : "";
+    return `Olá, ${currentUser.nickname}.${who}${energy} Você tem ${stats.coins} moedas, ${stats.xp} pontos de experiência e já alcançou o nível ${stats.maxLevelReached || 0} da campanha.`;
   }
 
   function shopBalanceText() {
@@ -908,6 +1219,7 @@
     el.gameHeading.textContent = `Nível ${level}`;
     el.gamePhaseStatus.textContent = "";
     el.gameCaption.textContent = "";
+    preparePhaseModifiers();
     el.timerDisplay.textContent = `${game.roundSeconds}s`;
     el.timerDisplay.classList.remove("is-low");
     el.answerInput.value = "";
@@ -968,7 +1280,8 @@
     const masterText = level === 10 ? " Nível Mestre! Cadência acelerada." : "";
     const c = currentCharacter();
     const maestroText = c && c.id === "maestro" ? ` O Maestro avisa: serão ${def.length} sons.` : "";
-    const text = `Nível ${level}.${maestroText} Ouça com atenção.${masterText}`;
+    const notesText = phaseNotes.length ? ` ${phaseNotes.join(" ")}` : "";
+    const text = `Nível ${level}.${notesText}${maestroText} Ouça com atenção.${masterText}`;
     setPhaseStatusLive(false);
     el.gamePhaseStatus.textContent = text;
     // A marca do personagem abre cada fase (antes da voz, nunca por cima dela).
@@ -1097,7 +1410,9 @@
     if (outcome.method === "coins") {
       EcoStorage.spendCoins(outcome.cost);
       refreshCurrentUser();
-      replayText = `Repetindo a sequência. ${outcome.cost} moedas usadas.`;
+      replayText = outcome.cost === 0
+        ? "Repetindo a sequência de graça."
+        : `Repetindo a sequência. ${outcome.cost} moedas usadas.`;
     } else {
       el.timerDisplay.textContent = `${game.remainingSeconds}s`;
       replayText = `Repetindo a sequência. Penalidade de ${outcome.penaltySeconds} segundos aplicada.`;
@@ -1189,7 +1504,7 @@
     "restante da rodada, quando houver uma em andamento, sem tirar o foco nem apagar o " +
     "que você já digitou; F3 anuncia seu nível, pontuação, moedas e experiência; F4, ou " +
     "Escape durante a digitação de uma resposta, pausa o cronômetro e cancela a fala " +
-    "atual — pressione de novo para retomar.";
+    "atual — pressione de novo para retomar. F6 abre e fecha a mochila, fora das fases.";
 
   function gameScreenHelpText() {
     const States = EcoGame.States;
@@ -1221,6 +1536,8 @@
     switch (screenId) {
       case "login":
         return "Tela de entrada. Digite seu apelido para entrar ou criar seu perfil, e pressione o botão Entrar.";
+      case "bag":
+        return `Mochila. ${currentUser ? bagSummaryText() : ""} Use Tab ou as setas para ouvir cada item e Enter para comer, beber, tomar, vestir ou largar. F6 ou Voltar fecha a mochila.`;
       case "initiation":
         return "Prova de Iniciação. São três provas: Ouvido, Memória e Desafio. Errar não tira nada, a prova recomeça. Use Tab ou as setas para escolher uma opção, e Enter para responder. O botão Ouvir de novo repete o som uma vez por pergunta.";
       case "character":
@@ -1238,7 +1555,7 @@
       case "ranking":
         return `${rankingAnnounceText()}`;
       case "shop":
-        return `Loja de pacotes de sons. ${shopBalanceText()} Use Tab ou as setas para cima e para baixo para navegar pelos pacotes.`;
+        return `Mercador: comida, bebida, poções, roupas e pacotes de sons. ${shopBalanceText()} Use Tab ou as setas para cima e para baixo para navegar pelos pacotes.`;
       case "settings":
         return "Configurações. Ajuste velocidade e tom da voz, vibração, ou reinicie seu progresso.";
       case "tutorial":
@@ -1290,7 +1607,7 @@
     const text =
       `Nível ${currentLevel}. Pontuação acumulada de ${stats.totalScore} pontos. ` +
       `${stats.coins} moeda${stats.coins === 1 ? "" : "s"}. ${stats.xp} pontos de experiência. ` +
-      `Nível de perfil ${stats.playerLevel}.`;
+      `Nível de perfil ${stats.playerLevel}.${EcoItems.hasBag(currentUser) ? ` ${energyText()}` : ""}`;
     EcoSpeech.speak(text, { interrupt: true, toLiveRegion: true, assertive: true });
   }
 
@@ -1312,6 +1629,11 @@
         case "F4":
           event.preventDefault();
           toggleManualPause();
+          break;
+        case "F6":
+          event.preventDefault();
+          if (currentScreenId === "bag") leaveBag();
+          else goBag();
           break;
         default:
           break;
@@ -1524,6 +1846,7 @@
 
   function renderShop() {
     el.shopBalance.textContent = shopBalanceText();
+    renderShopItems();
     el.shopList.innerHTML = "";
     Object.keys(EcoAudio.PACKS)
       .filter((id) => id !== "base")
@@ -1705,6 +2028,9 @@
         case "go-character":
           goCharacter();
           break;
+        case "go-bag":
+          goBag();
+          break;
         case "go-ranking":
           goRanking();
           break;
@@ -1769,6 +2095,8 @@
         }
         if (currentScreenId === "game") {
           quitGame();
+        } else if (currentScreenId === "bag") {
+          leaveBag();
         } else if (currentScreenId === "character" && !currentCharacter()) {
           // Primeira escolha: ainda não dá para sair sem escolher um personagem.
           EcoSpeech.speak("Escolha um personagem para continuar.", { interrupt: true, assertive: true });

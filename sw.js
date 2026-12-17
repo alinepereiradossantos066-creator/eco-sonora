@@ -19,7 +19,7 @@ importScripts("./js/sound-files.js"); // define self.ECO_SOUND_FILES
 importScripts("./js/music-files.js"); // define self.ECO_MUSIC_FILES
 importScripts("./js/characters.js"); // define self.EcoCharacters
 
-const CACHE_VERSION = "eco-sonora-v12";
+const CACHE_VERSION = "eco-sonora-v13";
 const CACHE_NAME = `eco-sonora-cache-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -34,6 +34,7 @@ const APP_SHELL = [
   "./js/music-files.js",
   "./js/music-manager.js",
   "./js/characters.js",
+  "./js/items.js",
   "./js/derivatives-data.js",
   "./js/game.js",
   "./js/app.js",

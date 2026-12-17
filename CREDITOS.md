@@ -194,3 +194,12 @@ Os sons dos personagens, em `characters/`, são misturas desses mesmos trechos
 | Aviso: batida grave (tempo acabando) | [Bass Tom, #1](https://bigsoundbank.com/sound-s2338.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
 | Aviso: fase vencida | [Glockenspiel](https://bigsoundbank.com/sound-s0920.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
 | Aviso: fase perdida | [Gong, strong #2](https://bigsoundbank.com/sound-s1484.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
+| Ação: abrir a mochila | [Zipper #2](https://bigsoundbank.com/sound-s0270.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
+| Ação: vestir ou tirar roupa | [Synthetic Coat Rubbed](https://bigsoundbank.com/sound-s1104.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
+| Ação: calçar | [Shoe Squeak #1](https://bigsoundbank.com/sound-s3447.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
+| Ação: moedas | [Coin in cup #1](https://bigsoundbank.com/sound-s0339.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
+| Ação: compra no Mercador | [Beep of a Cash Register #1](https://bigsoundbank.com/sound-s1417.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
+| Ação: beber | [Drink from the gourd #1](https://bigsoundbank.com/sound-s3247.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
+| Ação: chave | [Keys and lock #5](https://bigsoundbank.com/sound-s2425.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
+| Ação: poção borbulhando | [Water bubbles](https://bigsoundbank.com/sound-s0150.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |
+| Ação: guardar ou largar item | [Canvas bag on floor](https://bigsoundbank.com/sound-s0576.html) | Joseph Sardin (BigSoundBank) | CC0 1.0 |

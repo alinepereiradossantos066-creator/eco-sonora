@@ -267,7 +267,8 @@ class EcoGame {
 
   /** Tempo total de digitação da fase, já com o bônus do personagem. */
   get roundSeconds() {
-    return ROUND_SECONDS + (Number(this.modifiers.extraSeconds) || 0);
+    // Nunca menos de 30 segundos, mesmo com o cansaço tirando tempo (ver items.js).
+    return Math.max(30, ROUND_SECONDS + (Number(this.modifiers.extraSeconds) || 0));
   }
 
   /** Pausa entre os sons de um nível, já com o ritmo do personagem. */

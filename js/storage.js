@@ -352,6 +352,8 @@ const EcoStorage = (() => {
     logout,
     saveSettings,
     setCharacter,
+    // Altera o jogador atual com uma função (usado pela mochila, em items.js).
+    mutateCurrentUser: updateCurrentUser,
     passInitiation,
     recordRoundResult,
     spendCoins,
