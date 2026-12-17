@@ -252,6 +252,34 @@ class EcoGame {
     // detecta, ao retomar, que uma chamada mais nova já assumiu, e aborta em vez de
     // corromper o estado (ver comentário em startLevel()).
     this._runToken = 0;
+    // Habilidades do personagem escolhido (ver characters.js / setModifiers()).
+    this.modifiers = { extraSeconds: 0, replayCost: null, secondChances: 0, bonusCoins: 0, intervalMultiplier: 1 };
+    this.secondChancesLeft = 0;
+  }
+
+  /** Define as habilidades do personagem que valem a partir da próxima fase. */
+  setModifiers(mods) {
+    this.modifiers = Object.assign(
+      { extraSeconds: 0, replayCost: null, secondChances: 0, bonusCoins: 0, intervalMultiplier: 1 },
+      mods || {}
+    );
+  }
+
+  /** Tempo total de digitação da fase, já com o bônus do personagem. */
+  get roundSeconds() {
+    return ROUND_SECONDS + (Number(this.modifiers.extraSeconds) || 0);
+  }
+
+  /** Pausa entre os sons de um nível, já com o ritmo do personagem. */
+  getIntervalMs(level) {
+    const mult = Number(this.modifiers.intervalMultiplier) || 1;
+    return Math.round(this.getLevelDef(level).intervalMs * mult);
+  }
+
+  /** Quanto custa ouvir a sequência de novo, já com o desconto do personagem. */
+  get replayCoinCost() {
+    const c = this.modifiers.replayCost;
+    return Number.isFinite(c) ? c : REPLAY_COIN_COST;
   }
 
   static get States() {
@@ -311,6 +339,7 @@ class EcoGame {
     const availableKeys = this.getSoundKeysForLevel(level);
     this.sequence = generateSequence(levelDef, availableKeys);
     this.replayUsedThisRound = false;
+    this.secondChancesLeft = Number(this.modifiers.secondChances) || 0;
     this.roundStartedAt = Date.now();
 
     this._setState(EcoGameStates.ANNOUNCING, { level, levelDef });
@@ -321,7 +350,7 @@ class EcoGame {
 
     this._setState(EcoGameStates.PLAYING_SEQUENCE, { level, sequence: this.sequence });
     if (typeof playSequenceFn === "function") {
-      await playSequenceFn(this.sequence, levelDef.intervalMs);
+      await playSequenceFn(this.sequence, this.getIntervalMs(level));
     }
     if (myRun !== this._runToken) return;
 
@@ -331,9 +360,9 @@ class EcoGame {
   _beginInputPhase() {
     // Cronômetro baseado em relógio de parede (Date.now()), não em contagem regressiva
     // ingênua por tick — ver _startTicking() para o porquê.
-    this._deadlineAt = Date.now() + ROUND_SECONDS * 1000;
+    this._deadlineAt = Date.now() + this.roundSeconds * 1000;
     this._pausedRemainingMs = null;
-    this.remainingSeconds = ROUND_SECONDS;
+    this.remainingSeconds = this.roundSeconds;
     this._setState(EcoGameStates.AWAITING_INPUT, {
       level: this.currentLevel,
       sequenceLength: this.sequence.length,
@@ -413,8 +442,9 @@ class EcoGame {
     if (this.replayUsedThisRound) return { allowed: false, method: null };
 
     this.replayUsedThisRound = true;
-    if (coinsAvailable >= REPLAY_COIN_COST) {
-      return { allowed: true, method: "coins", cost: REPLAY_COIN_COST };
+    const cost = this.replayCoinCost;
+    if (coinsAvailable >= cost) {
+      return { allowed: true, method: "coins", cost };
     }
     // Sem moedas suficientes: penalidade leve de tempo (nunca deixa menos de 3s reais
     // restantes). Aplicada diretamente sobre o "prazo final" absoluto, não sobre um
@@ -484,6 +514,21 @@ class EcoGame {
       };
     }
 
+    // Habilidade do Astronauta: uma resposta errada não encerra a fase enquanto houver
+    // segunda chance. O cronômetro continua de onde estava (o prazo final não muda).
+    if (!success && this.secondChancesLeft > 0 && this._currentRemainingSeconds() > 0) {
+      this.secondChancesLeft -= 1;
+      this.remainingSeconds = this._currentRemainingSeconds();
+      this._setState(EcoGameStates.AWAITING_INPUT, {
+        level: this.currentLevel,
+        sequenceLength: this.sequence.length,
+        remainingSeconds: this.remainingSeconds,
+        secondChance: true
+      });
+      this._startTicking();
+      return { secondChance: true };
+    }
+
     return this._finishRound({ success, reason: success ? "correct" : "wrong", derivativeInfo });
   }
 
@@ -507,10 +552,10 @@ class EcoGame {
 
     if (success) {
       score = levelDef.level * 100 + remaining * 5;
-      coinsEarned = 10 + levelDef.level * 2;
+      coinsEarned = 10 + levelDef.level * 2 + (Number(this.modifiers.bonusCoins) || 0);
       xpEarned = Math.round(score / 10);
 
-      if (remaining > FAST_TYPING_THRESHOLD_S) badgesUnlocked.push(BADGES.DIGITACAO_VELOZ.id);
+      if (remaining > FAST_TYPING_THRESHOLD_S + (this.roundSeconds - ROUND_SECONDS)) badgesUnlocked.push(BADGES.DIGITACAO_VELOZ.id);
       // Corrigido (revisão técnica v8.6): antes, esta badge era concedida em QUALQUER
       // vitória no nível 9, mesmo após falhas anteriores no mesmo nível na mesma
       // sessão — contradizendo sua própria descrição ("na primeira tentativa"). Ver

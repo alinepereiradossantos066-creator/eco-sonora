@@ -54,6 +54,18 @@
       </form>
     </section>
 
+    <!-- ============ TELA: ESCOLHA DE PERSONAGEM ============ -->
+    <section id="screen-character" class="screen" data-screen="character" hidden aria-labelledby="character-heading">
+      <h1 id="character-heading" tabindex="-1">Escolha seu personagem</h1>
+      <p class="screen-intro">
+        Cada personagem tem seus próprios sons e uma habilidade que ajuda nas fases.
+        Use Tab/Shift+Tab ou as setas para cima e para baixo para ouvir cada um, e Enter para escolher.
+        Com fones de ouvido, os sons andam da esquerda para a direita.
+      </p>
+      <div id="character-list" class="pack-grid" role="list" aria-label="Personagens" data-arrow-list></div>
+      <button type="button" class="btn btn-secondary" id="btn-character-back" data-action="back-menu">Voltar ao menu</button>
+    </section>
+
     <!-- ============ TELA: MENU ============ -->
     <section id="screen-menu" class="screen" data-screen="menu" hidden aria-labelledby="menu-heading">
       <h1 id="menu-heading" tabindex="-1">Menu principal</h1>
@@ -62,6 +74,9 @@
       <nav aria-label="Menu principal do jogo" class="menu-nav">
         <button type="button" class="btn btn-menu" data-action="go-gallery">
           <span aria-hidden="true">🎧</span> Galeria de Sons (treino livre)
+        </button>
+        <button type="button" class="btn btn-menu" data-action="go-character">
+          <span aria-hidden="true">🎭</span> Meu personagem
         </button>
         <button type="button" class="btn btn-menu" data-action="go-campaign">
           <span aria-hidden="true">🏁</span> Campanha (10 níveis)
@@ -257,6 +272,12 @@
         </div>
 
         <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Personagens. Depois de digitar o apelido, você escolhe quem quer ser entre 10 personagens, como a Guardiã da Floresta, o Marinheiro ou a Mensageira da Chuva. Cada um tem seus próprios sons, que tocam ao passar por ele na lista e no começo de cada fase, e uma habilidade que ajuda nas fases: mais tempo, dicas, segunda chance, moedas extras e outras. Para trocar de personagem, use a opção Meu personagem, no menu principal.">
+          <h2>🎭 Personagens</h2>
+          <p>Depois de digitar o apelido, você escolhe quem quer ser entre 10 personagens, como a Guardiã da Floresta, o Marinheiro ou a Mensageira da Chuva. Cada um tem seus próprios sons, que tocam ao passar por ele na lista e no começo de cada fase, e uma habilidade que ajuda nas fases: mais tempo, dicas, segunda chance, moedas extras e outras. Para trocar de personagem, use a opção Meu personagem, no menu principal.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
              aria-label="Como jogar uma fase. Escolha um nível na Campanha. O jogo anuncia o nível, toca a sequência de sons (o campo de resposta fica bloqueado enquanto isso), e libera automaticamente o campo de digitação assim que a sequência termina. Você tem 2 minutos e meio para digitar. Pressione Enter para responder. Enquanto o tempo está contando, um tique de relógio marca os segundos; esse tique fica mais rápido e mais tenso conforme o tempo se aproxima do fim, como um aviso sonoro extra além dos avisos falados de 15, 10 e 5 segundos.">
           <h2>▶️ Como jogar uma fase</h2>
           <p>Escolha um nível na Campanha. O jogo anuncia o nível, toca a sequência de sons (o
@@ -379,6 +400,7 @@
   <script src="js/audio-manager.js"></script>
   <script src="js/music-files.js"></script>
   <script src="js/music-manager.js"></script>
+  <script src="js/characters.js"></script>
   <script src="js/derivatives-data.js"></script>
   <script src="js/game.js"></script>
   <script src="js/app.js"></script>

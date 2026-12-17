@@ -362,6 +362,84 @@ const EcoAudio = (() => {
   }
 
   // ----------------------------------------------------------------
+  // Sons dos personagens (vinheta e marca, pasta characters/)
+  // ----------------------------------------------------------------
+
+  const fileBufferCache = new Map(); // caminho -> Promise<AudioBuffer|null>
+  let currentFileSource = null;
+  let currentFileFinish = null;
+
+  function loadFileBuffer(file) {
+    if (fileBufferCache.has(file)) return fileBufferCache.get(file);
+    const c = ensureContext();
+    if (!c) return Promise.resolve(null);
+    const promise = fetch(file)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((data) => new Promise((resolve, reject) => c.decodeAudioData(data, resolve, reject)))
+      .catch((err) => {
+        console.warn(`[EcoAudio] não foi possível carregar "${file}":`, err);
+        fileBufferCache.delete(file);
+        return null;
+      });
+    fileBufferCache.set(file, promise);
+    return promise;
+  }
+
+  /** Interrompe o som de personagem que estiver tocando (ex.: ao passar rápido pela lista). */
+  function stopFile() {
+    if (currentFileSource) {
+      try {
+        currentFileSource.stop();
+      } catch (err) {
+        /* já tinha parado */
+      }
+    }
+    if (currentFileFinish) currentFileFinish();
+  }
+
+  /**
+   * Toca um arquivo de som avulso (vinheta ou marca de personagem) e resolve quando
+   * termina ou é interrompido por stopFile(). Só um toca por vez. Conta como "som do
+   * jogo" para a música de fundo se calar e a voz não falar por cima.
+   */
+  async function playFile(file, { gain = 1 } = {}) {
+    stopFile();
+    const c = ensureContext();
+    if (!c) return;
+    const buffer = await loadFileBuffer(file);
+    if (!buffer) return;
+    stopFile(); // outro playFile pode ter começado enquanto este carregava
+    const src = c.createBufferSource();
+    src.buffer = buffer;
+    const g = c.createGain();
+    g.gain.value = gain;
+    src.connect(g);
+    g.connect(c.destination);
+    busyCount++;
+    await new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        busyCount--;
+        if (currentFileSource === src) {
+          currentFileSource = null;
+          currentFileFinish = null;
+        }
+        resolve();
+      };
+      currentFileSource = src;
+      currentFileFinish = finish;
+      src.onended = finish;
+      setTimeout(finish, buffer.duration * 1000 + 250);
+      src.start(c.currentTime + 0.02);
+    });
+  }
+
+  // ----------------------------------------------------------------
   // Sons de aviso do jogo (vitória, erro e tique-taque do cronômetro)
   // ----------------------------------------------------------------
   //
@@ -438,6 +516,9 @@ const EcoAudio = (() => {
     playSound,
     preloadSounds,
     playSequence,
+    playFile,
+    stopFile,
+    preloadFile: loadFileBuffer,
     playVictoryChord,
     playErrorSting,
     playClockTick,

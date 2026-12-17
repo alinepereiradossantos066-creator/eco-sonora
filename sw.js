@@ -17,8 +17,9 @@
 
 importScripts("./js/sound-files.js"); // define self.ECO_SOUND_FILES
 importScripts("./js/music-files.js"); // define self.ECO_MUSIC_FILES
+importScripts("./js/characters.js"); // define self.EcoCharacters
 
-const CACHE_VERSION = "eco-sonora-v10";
+const CACHE_VERSION = "eco-sonora-v11";
 const CACHE_NAME = `eco-sonora-cache-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -32,13 +33,15 @@ const APP_SHELL = [
   "./js/audio-manager.js",
   "./js/music-files.js",
   "./js/music-manager.js",
+  "./js/characters.js",
   "./js/derivatives-data.js",
   "./js/game.js",
   "./js/app.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   ...Object.values(self.ECO_SOUND_FILES || {}).map((s) => "./" + s.file),
-  ...Object.values(self.ECO_MUSIC_FILES || {}).map((m) => "./" + m.file)
+  ...Object.values(self.ECO_MUSIC_FILES || {}).map((m) => "./" + m.file),
+  ...(self.EcoCharacters ? self.EcoCharacters.allFiles() : []).map((f) => "./" + f)
 ];
 
 self.addEventListener("install", (event) => {

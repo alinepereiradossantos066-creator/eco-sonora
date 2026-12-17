@@ -29,6 +29,9 @@
 
     el.menuSummary = document.getElementById("menu-player-summary");
 
+    el.characterList = document.getElementById("character-list");
+    el.btnCharacterBack = document.getElementById("btn-character-back");
+
     el.galleryList = document.getElementById("gallery-list");
     el.campaignList = document.getElementById("campaign-list");
 
@@ -66,6 +69,7 @@
   /** Clima musical de cada tela (arquivos em music/, ver music-manager.js). */
   const MUSIC_BY_SCREEN = {
     login: "boas-vindas",
+    character: "boas-vindas",
     menu: "acolhedora",
     ranking: "acolhedora",
     settings: "acolhedora",
@@ -117,9 +121,124 @@
     showScreen("login", { announce: announce || "Digite seu apelido para entrar." });
   }
 
-  function goMenu(announce) {
+  function goMenu(announce, { sound } = {}) {
     renderMenu();
-    showScreen("menu", { announce: announce || `Menu principal. ${menuSummaryText()}` });
+    const text = announce || `Menu principal. ${menuSummaryText()}`;
+    if (!sound) {
+      showScreen("menu", { announce: text });
+      return;
+    }
+    // Toca o som do personagem primeiro e só depois fala, para a voz não ficar por cima.
+    showScreen("menu");
+    EcoAudio.playFile(sound).then(() => {
+      if (currentScreenId === "menu") EcoSpeech.speak(text, { toLiveRegion: true, assertive: true });
+    });
+  }
+
+  // ----------------------------------------------------------------
+  // Personagens (characters.js)
+  // ----------------------------------------------------------------
+
+  let characterFocusToken = 0;
+  let choosingCharacter = false; // enquanto a vinheta da escolha toca, a lista não toca outras marcas
+
+  function currentCharacter() {
+    return currentUser ? EcoCharacters.get(currentUser.character) : null;
+  }
+
+  /** Passa as habilidades do personagem atual para as regras da fase (game.js). */
+  function applyCharacterToGame() {
+    if (!game) return;
+    game.setModifiers(currentUser ? EcoCharacters.modifiersFor(currentUser.character) : null);
+  }
+
+  /** Depois de entrar: quem ainda não tem personagem vai escolher um; os outros vão ao menu. */
+  function goAfterLogin(welcomeText) {
+    const c = currentCharacter();
+    if (!c) {
+      goCharacter({ firstTime: true, welcomeText });
+      return;
+    }
+    goMenu(`${welcomeText} Você está jogando com ${c.name}.`, { sound: EcoCharacters.marcaFile(c.id) });
+  }
+
+  function goCharacter({ firstTime = false, welcomeText = "" } = {}) {
+    renderCharacters();
+    el.btnCharacterBack.hidden = firstTime;
+    const intro = firstTime
+      ? `${welcomeText} Antes de começar, escolha quem você quer ser. São 10 personagens, cada um com seus próprios sons e uma habilidade.`
+      : "Meu personagem. Escolha quem você quer ser.";
+    showScreen("character", {
+      announce: `${intro} Use Tab ou as setas para cima e para baixo para ouvir cada um, e Enter para escolher.`
+    });
+  }
+
+  function characterLabel(c) {
+    const chosen = currentUser && currentUser.character === c.id;
+    return `${c.name}${chosen ? ", escolhido atualmente" : ""}. ${c.ability}`;
+  }
+
+  function renderCharacters() {
+    el.characterList.innerHTML = "";
+    EcoCharacters.LIST.forEach((c) => {
+      const chosen = currentUser && currentUser.character === c.id;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "grid-item-btn" + (chosen ? " pack-owned" : "");
+      btn.setAttribute("role", "listitem");
+      btn.setAttribute("data-list-item", "");
+      btn.dataset.characterId = c.id;
+      btn.setAttribute("aria-label", characterLabel(c));
+      btn.innerHTML = `
+        <span class="grid-item-icon" aria-hidden="true">${c.emoji}</span>
+        <span>${c.name}</span>
+        <span class="grid-item-sub">${c.intro}</span>
+        <span class="grid-item-sub"><strong>Habilidade:</strong> ${c.ability}</span>
+        ${chosen ? '<span class="badge-pill">Escolhido</span>' : ""}
+      `;
+      btn.addEventListener("click", () => chooseCharacter(c.id));
+      el.characterList.appendChild(btn);
+    });
+    // Deixa as marcas prontas para tocar sem atraso ao passar pela lista.
+    EcoCharacters.LIST.forEach((c) => EcoAudio.preloadFile(EcoCharacters.marcaFile(c.id)));
+  }
+
+  /** Ao passar por um personagem: toca a marca dele e depois fala o nome e a habilidade. */
+  function announceCharacterFocus(target) {
+    const c = EcoCharacters.get(target.dataset.characterId);
+    if (!c || choosingCharacter) return;
+    const myToken = ++characterFocusToken;
+    EcoSpeech.stop();
+    EcoAudio.playFile(EcoCharacters.marcaFile(c.id)).then(() => {
+      if (myToken !== characterFocusToken || document.activeElement !== target) return;
+      EcoSpeech.speak(`${characterLabel(c)}, botão.`, { interrupt: true, toLiveRegion: true });
+    });
+  }
+
+  async function chooseCharacter(id) {
+    const c = EcoCharacters.get(id);
+    if (!c || !currentUser || choosingCharacter) return;
+    EcoAudio.unlock();
+    const myToken = ++characterFocusToken;
+    EcoSpeech.stop();
+    EcoStorage.setCharacter(id);
+    refreshCurrentUser();
+    applyCharacterToGame();
+    renderCharacters();
+    const chosenBtn = el.characterList.querySelector(`[data-character-id="${id}"]`);
+    if (chosenBtn) {
+      suppressNextFocusAnnounce = chosenBtn;
+      chosenBtn.focus();
+    }
+    choosingCharacter = true;
+    el.characterList.querySelectorAll("button").forEach((b) => b.setAttribute("aria-disabled", "true"));
+    try {
+      await EcoAudio.playFile(EcoCharacters.vinhetaFile(id));
+    } finally {
+      choosingCharacter = false;
+    }
+    if (myToken !== characterFocusToken || currentScreenId !== "character") return;
+    goMenu(`Você agora é ${c.name}! ${c.intro} Sua habilidade: ${c.ability}`);
   }
 
   function goGallery() {
@@ -170,13 +289,16 @@
       return;
     }
     const { nickname, stats } = currentUser;
-    el.header.textContent = `${nickname} · Nível ${stats.playerLevel} · ${stats.coins} moedas · ${stats.xp} XP`;
+    const c = currentCharacter();
+    el.header.textContent = `${c ? `${c.emoji} ` : ""}${nickname} · Nível ${stats.playerLevel} · ${stats.coins} moedas · ${stats.xp} XP`;
   }
 
   function menuSummaryText() {
     if (!currentUser) return "";
     const { stats } = currentUser;
-    return `Olá, ${currentUser.nickname}. Você tem ${stats.coins} moedas, ${stats.xp} pontos de experiência e já alcançou o nível ${stats.maxLevelReached || 0} da campanha.`;
+    const c = currentCharacter();
+    const who = c ? ` Seu personagem: ${c.name}.` : "";
+    return `Olá, ${currentUser.nickname}.${who} Você tem ${stats.coins} moedas, ${stats.xp} pontos de experiência e já alcançou o nível ${stats.maxLevelReached || 0} da campanha.`;
   }
 
   function shopBalanceText() {
@@ -205,6 +327,7 @@
     EcoSpeech.setRate(user.settings.rate);
     EcoSpeech.setPitch(user.settings.pitch);
     EcoAudio.setVibrationEnabled(user.settings.vibration);
+    applyCharacterToGame();
   }
 
   const EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
@@ -272,6 +395,11 @@
 
     if (suppressNextFocusAnnounce === target) {
       suppressNextFocusAnnounce = null;
+      return;
+    }
+
+    if (target.dataset && target.dataset.characterId) {
+      announceCharacterFocus(target);
       return;
     }
 
@@ -436,7 +564,7 @@
     el.gameHeading.textContent = `Nível ${level}`;
     el.gamePhaseStatus.textContent = "";
     el.gameCaption.textContent = "";
-    el.timerDisplay.textContent = `${EcoGame.ROUND_SECONDS}s`;
+    el.timerDisplay.textContent = `${game.roundSeconds}s`;
     el.timerDisplay.classList.remove("is-low");
     el.answerInput.value = "";
     el.answerInput.disabled = true;
@@ -492,12 +620,44 @@
     else el.gamePhaseStatus.removeAttribute("role");
   }
 
-  function announcePhase(level, def) {
+  async function announcePhase(level, def) {
     const masterText = level === 10 ? " Nível Mestre! Cadência acelerada." : "";
-    const text = `Nível ${level}. Ouça com atenção.${masterText}`;
+    const c = currentCharacter();
+    const maestroText = c && c.id === "maestro" ? ` O Maestro avisa: serão ${def.length} sons.` : "";
+    const text = `Nível ${level}.${maestroText} Ouça com atenção.${masterText}`;
     setPhaseStatusLive(false);
     el.gamePhaseStatus.textContent = text;
+    // A marca do personagem abre cada fase (antes da voz, nunca por cima dela).
+    if (c) {
+      const runToken = game.runToken;
+      await EcoAudio.playFile(EcoCharacters.marcaFile(c.id), { gain: 0.8 });
+      if (game.runToken !== runToken) return;
+    }
     return speakBeforeSounds(text);
+  }
+
+  const ORDINALS = ["primeiro", "segundo", "terceiro", "quarto", "quinto", "sexto", "sétimo", "oitavo", "nono", "décimo"];
+  const ANIMAL_PACKS = ["animais_domesticos", "animais_selvagens", "aves_insetos"];
+
+  /** Dica falada do personagem antes da digitação (Guardiã e Detetive). */
+  function characterHintText(sequence) {
+    const c = currentCharacter();
+    if (!c || !sequence || sequence.length === 0) return "";
+    if (c.id === "guardia") {
+      const animals = sequence.filter((k) => {
+        const info = EcoAudio.getSoundInfo(k);
+        return k === "passaro" || (info && ANIMAL_PACKS.includes(info.pack));
+      }).length;
+      if (animals === 0) return "Dica da Guardiã: nenhum som de animal nesta sequência.";
+      return `Dica da Guardiã: ${animals === 1 ? "um som" : `${animals} sons`} de animal nesta sequência.`;
+    }
+    if (c.id === "detetive") {
+      const i = Math.floor(Math.random() * sequence.length);
+      const info = EcoAudio.getSoundInfo(sequence[i]);
+      const letter = ((info && info.label) || sequence[i]).charAt(0).toUpperCase();
+      return `Pista do Detetive: o ${ORDINALS[i] || `som ${i + 1}`} som começa com a letra ${letter}.`;
+    }
+    return "";
   }
 
   async function playSequenceWithCaptions(sequence, intervalMs) {
@@ -515,9 +675,27 @@
 
   function handleGameStateChange(state, payload) {
     const States = EcoGame.States;
-    if (state === States.AWAITING_INPUT) {
-      el.gamePhaseStatus.textContent = "Digite os sons na ordem ouvida e pressione Enter. Vírgula separa cada som; espaço, os derivados-bônus.";
+    if (state === States.AWAITING_INPUT && payload && payload.secondChance) {
+      el.gamePhaseStatus.textContent = "Resposta errada, mas o Astronauta te deu uma segunda chance! Corrija e pressione Enter.";
       EcoSpeech.speak(
+        "Resposta errada, mas o Astronauta te deu uma segunda chance! O que você digitou continua no campo. Corrija e pressione Enter.",
+        { interrupt: true, assertive: true }
+      );
+      el.answerInput.disabled = false;
+      el.btnSubmitAnswer.disabled = false;
+      el.btnReplay.disabled = game.replayUsedThisRound;
+      el.btnPause.disabled = false;
+      el.btnTime.disabled = false;
+      el.timerDisplay.textContent = `${payload.remainingSeconds}s`;
+      suppressNextFocusAnnounce = el.answerInput;
+      el.answerInput.focus();
+    } else if (state === States.AWAITING_INPUT) {
+      const hint = characterHintText(game.sequence);
+      el.gamePhaseStatus.textContent =
+        (hint ? `${hint} ` : "") +
+        "Digite os sons na ordem ouvida e pressione Enter. Vírgula separa cada som; espaço, os derivados-bônus.";
+      EcoSpeech.speak(
+        (hint ? `${hint} ` : "") +
         "Sua vez. Campo de texto. Digite a palavra de cada som, na ordem ouvida, separadas por espaço. " +
           "Para ganhar bônus de moedas e experiência, separe cada som por vírgula e inclua também uma ou mais " +
           "palavras relacionadas depois da palavra principal. Veja Como Jogar, no menu, para mais detalhes. " +
@@ -591,7 +769,7 @@
     speakBeforeSounds(replayText, { assertive: true })
       .then(() => {
         if (game.runToken !== replayRunToken) return;
-        return playSequenceWithCaptions(game.sequence, game.getLevelDef(game.currentLevel).intervalMs);
+        return playSequenceWithCaptions(game.sequence, game.getIntervalMs(game.currentLevel));
       })
       .then(() => {
         replayInProgress = false;
@@ -699,6 +877,8 @@
     switch (screenId) {
       case "login":
         return "Tela de entrada. Digite seu apelido para entrar ou criar seu perfil, e pressione o botão Entrar.";
+      case "character":
+        return "Escolha de personagem. Use Tab ou as setas para cima e para baixo para ouvir o som e a habilidade de cada personagem, e Enter para escolher.";
       case "menu":
         return `Menu principal. ${menuSummaryText()} Use Tab para navegar até Galeria de Sons, Campanha, Ranking, Loja, Configurações ou Como Jogar.`;
       case "gallery":
@@ -1146,7 +1326,7 @@
       currentUser = EcoStorage.loginOrCreateUser(nickname);
       applyUserSettingsToManagers(currentUser);
       updateHeaderInfo();
-      goMenu(`Bem-vindo, ${currentUser.nickname}!`);
+      goAfterLogin(`Bem-vindo, ${currentUser.nickname}!`);
     });
 
     el.answerForm.addEventListener("submit", (e) => {
@@ -1175,6 +1355,9 @@
           break;
         case "go-campaign":
           goCampaign();
+          break;
+        case "go-character":
+          goCharacter();
           break;
         case "go-ranking":
           goRanking();
@@ -1240,6 +1423,9 @@
         }
         if (currentScreenId === "game") {
           quitGame();
+        } else if (currentScreenId === "character" && !currentCharacter()) {
+          // Primeira escolha: ainda não dá para sair sem escolher um personagem.
+          EcoSpeech.speak("Escolha um personagem para continuar.", { interrupt: true, assertive: true });
         } else if (!["login", "menu"].includes(currentScreenId)) {
           goMenu();
         }
@@ -1358,7 +1544,7 @@
     if (currentUser) {
       applyUserSettingsToManagers(currentUser);
       updateHeaderInfo();
-      goMenu(`Bem-vindo de volta, ${currentUser.nickname}!`);
+      goAfterLogin(`Bem-vindo de volta, ${currentUser.nickname}!`);
     } else {
       showScreen("login", { announce: "Bem-vindo ao Eco Sonora. Digite seu apelido para entrar." });
     }

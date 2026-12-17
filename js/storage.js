@@ -189,6 +189,14 @@ const EcoStorage = (() => {
     });
   }
 
+  /** Guarda o personagem escolhido (ver characters.js). Fica fora de "progress" de
+   *  propósito: reiniciar o progresso não apaga quem a pessoa escolheu ser. */
+  function setCharacter(characterId) {
+    return updateCurrentUser((user) => {
+      user.character = characterId;
+    });
+  }
+
   /** Registra o resultado de uma partida e recalcula agregados/ranking. */
   function recordRoundResult({ level, success, score, coinsEarned, xpEarned, timeMs, badgesUnlocked, derivativeInfo }) {
     // Blindagem contra NaN/null/undefined (revisão técnica): normalmente esses valores
@@ -322,6 +330,7 @@ const EcoStorage = (() => {
     getCurrentUser,
     logout,
     saveSettings,
+    setCharacter,
     recordRoundResult,
     spendCoins,
     buyPack,
