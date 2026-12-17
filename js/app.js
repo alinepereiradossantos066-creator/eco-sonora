@@ -162,6 +162,7 @@
       return;
     }
     const gift = ensureBag() ? ` ${bagGiftText()}` : "";
+    syncMapData();
     goMenu(`${welcomeText} Você está jogando com ${c.name}.${gift}`, { sound: EcoCharacters.marcaFile(c.id) });
   }
 
@@ -549,6 +550,7 @@
     EcoStorage.passInitiation(INITIATION_REWARD_COINS);
     refreshCurrentUser();
     const gotBag = ensureBag();
+    syncMapData();
     e.step.textContent = "O portão se abriu!";
     e.status.textContent =
       `Você venceu as três provas e ganhou ${INITIATION_REWARD_COINS} moedas e uma mochila. A Campanha está liberada.`;
@@ -585,7 +587,9 @@
 
   /** Quem já passou na Prova (ou foi dispensado dela) recebe a mochila uma vez. */
   function ensureBag() {
-    if (!currentUser || !initiationPassed() || !currentUser.character || EcoItems.hasBag(currentUser)) return false;
+    if (!currentUser || !initiationPassed() || !currentUser.character || EcoItems.hasBag(currentUser)) {
+      return false;
+    }
     let granted = false;
     EcoStorage.mutateCurrentUser((u) => {
       granted = EcoItems.grantBag(u);
@@ -595,7 +599,7 @@
   }
 
   function bagGiftText() {
-    return "Você ganhou uma mochila! Dentro dela estão a Chave do Portão, um lanche e um presente do seu personagem. Abra com a tecla F6.";
+    return "Você ganhou uma mochila, com um lanche e um presente do seu personagem, e a Chave do Portão, que abre a Floresta no Mapa da Campanha. Abra a mochila com a tecla F6.";
   }
 
   function energyText() {
@@ -633,6 +637,7 @@
       );
       return;
     }
+    syncMapData();
     renderBag();
     showScreen("bag");
     playActionSounds("abrir").then(() => {
@@ -650,8 +655,10 @@
       .map((e) => EcoItems.get(e.id))
       .filter(Boolean)
       .map((i) => i.name);
+    const keys = (currentUser.keys || []).map((k) => EcoItems.get(k)).filter(Boolean).map((k) => k.name);
     return (
       `${energyText()} ${used} de ${EcoItems.BAG_SLOTS} espaços ocupados.` +
+      (keys.length ? ` No chaveiro: ${keys.join(", ")}.` : "") +
       (effects.length ? ` Poções ativas para a próxima fase: ${effects.join(", ")}.` : "")
     );
   }
@@ -682,6 +689,12 @@
     if (!list.children.length) {
       list.innerHTML = `<p class="screen-intro">A mochila está vazia. Compre comida, bebida e poções no Mercador.</p>`;
     }
+
+    const ring = document.getElementById("bag-keys");
+    const keys = (currentUser.keys || []).map((k) => EcoItems.get(k)).filter(Boolean);
+    ring.textContent = keys.length
+      ? keys.map((k) => `${k.emoji} ${k.name}: ${k.desc}`).join(" ")
+      : "Nenhuma chave no momento. Vença o último nível de uma região para ganhar a chave da próxima.";
 
     worn.innerHTML = "";
     ["roupa", "calcado"].forEach((kind) => {
@@ -902,8 +915,16 @@
       goInitiation({ lead: "A Campanha ainda está fechada." });
       return;
     }
+    syncMapData();
     renderCampaign();
-    showScreen("campaign", { announce: "Campanha. Escolha um nível liberado para começar." });
+    const openCount = EcoRegions.LIST.filter((r) => EcoRegions.isOpen(currentUser, r.id)).length;
+    const toOpen = EcoRegions.LIST.filter((r) => !EcoRegions.isOpen(currentUser, r.id) && EcoRegions.hasKey(currentUser, r.key));
+    showScreen("campaign", {
+      announce:
+        `Mapa da Campanha. ${openCount} de ${EcoRegions.LIST.length} regiões abertas.` +
+        (toOpen.length ? ` Você tem a ${EcoItems.get(toOpen[0].key).name}: vá até a região ${toOpen[0].name} e pressione Enter para abrir.` : "") +
+        " Use Tab ou as setas para ouvir cada região e cada nível."
+    });
   }
 
   function goRanking() {
@@ -1058,6 +1079,11 @@
       return;
     }
 
+    if (target.dataset && target.dataset.regionId) {
+      announceRegionFocus(target);
+      return;
+    }
+
     const label = getAccessibleLabel(target);
     const role = getRoleDescription(target);
     if (!label && !role) return;
@@ -1181,37 +1207,133 @@
     });
   }
 
+  // ----------------------------------------------------------------
+  // Mapa da Campanha (Etapa D) — regras em regions.js
+  // ----------------------------------------------------------------
+
+  let regionFocusToken = 0;
+  let openingRegion = false;
+
+  /** Acerta mochila e mapa do jogador atual (dados antigos, chaves, regiões já alcançadas). */
+  function syncMapData() {
+    if (!currentUser) return;
+    EcoStorage.mutateCurrentUser((u) => EcoRegions.migrate(u));
+    refreshCurrentUser();
+  }
+
+  function regionStatus(r) {
+    if (EcoRegions.isOpen(currentUser, r.id)) return "aberta";
+    if (EcoRegions.hasKey(currentUser, r.key)) return `fechada, você tem a ${EcoItems.get(r.key).name}: pressione Enter para abrir`;
+    const prev = EcoRegions.LIST[EcoRegions.LIST.indexOf(r) - 1];
+    return prev
+      ? `fechada. Vença o Nível ${prev.levels[prev.levels.length - 1]}, na região ${prev.name}, para ganhar a ${EcoItems.get(r.key).name}`
+      : "fechada. A Chave do Portão é o prêmio da Prova de Iniciação";
+  }
+
+  function regionLabel(r) {
+    return `Região ${r.name}, níveis ${r.levels.join(" e ")}. ${regionStatus(r)}. ${r.intro}`;
+  }
+
   function renderCampaign() {
     el.campaignList.innerHTML = "";
     const unlockedLevel = currentUser ? currentUser.progress.unlockedLevel : 1;
-    EcoGame.LevelDefs.forEach((def) => {
-      const locked = def.level > unlockedLevel;
-      const best = currentUser ? currentUser.progress.bestByLevel[def.level] : null;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "grid-item-btn";
-      btn.setAttribute("role", "listitem");
-      btn.setAttribute("data-list-item", "");
-      btn.disabled = locked;
-      const masterTag = def.level === 10 ? " (Mestre)" : "";
-      btn.innerHTML =
-        `<span class="grid-item-icon" aria-hidden="true">${locked ? "🔒" : "🎯"}</span>` +
-        `<span>Nível ${def.level}${masterTag}</span>` +
-        `<span class="grid-item-sub">${def.length} sons</span>` +
-        (locked
-          ? `<span class="lock-pill">Bloqueado</span>`
-          : best
-          ? `<span class="badge-pill">Recorde: ${best.score} pts</span>`
-          : "");
-      btn.setAttribute(
-        "aria-label",
-        `Nível ${def.level}${masterTag}, ${def.length} sons${locked ? ", bloqueado" : best ? `, recorde ${best.score} pontos` : ""}`
-      );
-      if (!locked) {
-        btn.addEventListener("click", () => startGameLevel(def.level));
-      }
-      el.campaignList.appendChild(btn);
+    EcoRegions.LIST.forEach((r) => {
+      const open = EcoRegions.isOpen(currentUser, r.id);
+      const canOpen = !open && EcoRegions.hasKey(currentUser, r.key);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "grid-item-btn region-card" + (open ? " pack-owned" : "");
+      card.setAttribute("role", "listitem");
+      card.setAttribute("data-list-item", "");
+      card.dataset.regionId = r.id;
+      card.setAttribute("aria-label", regionLabel(r));
+      card.innerHTML =
+        `<span class="grid-item-icon" aria-hidden="true">${r.emoji}</span>` +
+        `<span>${r.name}</span>` +
+        `<span class="grid-item-sub">${r.intro}</span>` +
+        (open
+          ? `<span class="badge-pill">Aberta</span>`
+          : canOpen
+          ? `<span class="badge-pill">🔑 Abrir com a ${EcoItems.get(r.key).name}</span>`
+          : `<span class="lock-pill">Fechada</span>`);
+      card.addEventListener("click", () => (canOpen ? openRegion(r.id) : announceRegionFocus(card, { force: true })));
+      el.campaignList.appendChild(card);
+
+      r.levels.forEach((level) => {
+        const def = EcoGame.LevelDefs.find((d) => d.level === level);
+        const locked = !open || level > unlockedLevel;
+        const best = currentUser ? currentUser.progress.bestByLevel[level] : null;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "grid-item-btn";
+        btn.setAttribute("role", "listitem");
+        btn.setAttribute("data-list-item", "");
+        btn.disabled = locked;
+        const masterTag = level === 10 ? " (Mestre)" : "";
+        btn.innerHTML =
+          `<span class="grid-item-icon" aria-hidden="true">${locked ? "🔒" : "🎯"}</span>` +
+          `<span>Nível ${level}${masterTag}</span>` +
+          `<span class="grid-item-sub">${def.length} sons</span>` +
+          (locked
+            ? `<span class="lock-pill">Bloqueado</span>`
+            : best
+            ? `<span class="badge-pill">Recorde: ${best.score} pts</span>`
+            : "");
+        btn.setAttribute(
+          "aria-label",
+          `Nível ${level}${masterTag}, ${r.name}, ${def.length} sons${locked ? ", bloqueado" : best ? `, recorde ${best.score} pontos` : ""}`
+        );
+        if (!locked) btn.addEventListener("click", () => startGameLevel(level));
+        el.campaignList.appendChild(btn);
+      });
     });
+    EcoRegions.LIST.forEach((r) => EcoAudio.preloadFile(EcoRegions.soundFile(r.id)));
+  }
+
+  /** Ao passar por uma região: toca o som dela e depois fala o nome e a situação. */
+  function announceRegionFocus(target, { force = false } = {}) {
+    const r = EcoRegions.get(target.dataset.regionId);
+    if (!r || openingRegion) return;
+    const myToken = ++regionFocusToken;
+    EcoSpeech.stop();
+    EcoAudio.playFile(EcoRegions.soundFile(r.id), { gain: 0.8 }).then(() => {
+      if (myToken !== regionFocusToken || (!force && document.activeElement !== target)) return;
+      EcoSpeech.speak(`${regionLabel(r)}${force ? "" : ", botão"}.`, { interrupt: true, toLiveRegion: true });
+    });
+  }
+
+  /** Ritual de abrir uma região: chave na fechadura, portão, passos e o som da região. */
+  async function openRegion(id) {
+    const r = EcoRegions.get(id);
+    if (!r || openingRegion) return;
+    let opened = false;
+    EcoStorage.mutateCurrentUser((u) => {
+      opened = EcoRegions.open(u, id);
+    });
+    refreshCurrentUser();
+    if (!opened) return;
+    regionFocusToken++;
+    openingRegion = true;
+    EcoSpeech.stop();
+    try {
+      await EcoAudio.playFile("sounds/acao_chave.mp3");
+      await EcoAudio.playFile(EcoCharacters.GATE_FILE);
+      await EcoAudio.playFile(EcoRegions.soundFile(id));
+    } finally {
+      openingRegion = false;
+    }
+    if (currentScreenId !== "campaign") return;
+    renderCampaign();
+    const firstLevel = el.campaignList.querySelector(`[data-region-id="${id}"] + button`);
+    const target = firstLevel && !firstLevel.disabled ? firstLevel : el.campaignList.querySelector(`[data-region-id="${id}"]`);
+    suppressNextFocusAnnounce = target;
+    target.focus();
+    const c = currentCharacter();
+    EcoSpeech.speak(
+      `A ${EcoItems.get(r.key).name} abriu o caminho! ${c ? `${c.name} chegou` : "Você chegou"} à região ${r.name}. ${r.intro} ` +
+        `O Nível ${r.levels[0]} está esperando por você.`,
+      { interrupt: true, assertive: true }
+    );
   }
 
   function startGameLevel(level) {
@@ -1281,7 +1403,8 @@
     const c = currentCharacter();
     const maestroText = c && c.id === "maestro" ? ` O Maestro avisa: serão ${def.length} sons.` : "";
     const notesText = phaseNotes.length ? ` ${phaseNotes.join(" ")}` : "";
-    const text = `Nível ${level}.${notesText}${maestroText} Ouça com atenção.${masterText}`;
+    const regionName = EcoRegions.ofLevel(level).name;
+    const text = `${regionName}, Nível ${level}.${notesText}${maestroText} Ouça com atenção.${masterText}`;
     setPhaseStatusLive(false);
     el.gamePhaseStatus.textContent = text;
     // A marca do personagem abre cada fase (antes da voz, nunca por cima dela).
@@ -1547,7 +1670,7 @@
       case "gallery":
         return "Galeria de sons. Ative um item da lista para ouvir o som, sua pronúncia e a grafia. Use Tab ou as setas para cima e para baixo para navegar.";
       case "campaign":
-        return "Campanha. Escolha, entre os níveis já liberados, qual fase jogar. Use Tab ou as setas para cima e para baixo para navegar pela lista de níveis.";
+        return "Mapa da Campanha. São 5 regiões, com 2 níveis cada. Ao passar por uma região você ouve o som dela. Uma região fechada abre com a chave dela: pressione Enter sobre a região quando tiver a chave. Use Tab ou as setas para navegar.";
       case "game":
         return gameScreenHelpText();
       case "result":
@@ -1675,7 +1798,18 @@
     if (comboRewardGranted) {
       EcoStorage.grantFreePacks(comboRewardPacks);
     }
+    // Mapa (Etapa D): vencer o último nível de uma região dá a chave da próxima.
+    let keyRegion = null;
+    if (result.success) {
+      EcoStorage.mutateCurrentUser((u) => {
+        EcoRegions.migrate(u);
+        keyRegion = EcoRegions.grantKeyForWin(u, result.level);
+      });
+    }
     refreshCurrentUser();
+    const keyText = keyRegion
+      ? `Você ganhou a ${EcoItems.get(keyRegion.key).name}! Ela abre a região ${keyRegion.name}, no Mapa da Campanha.`
+      : "";
 
     const rankingAfterRound = EcoStorage.getRanking();
     const myRankIndex = currentUser ? rankingAfterRound.findIndex((entry) => entry.id === currentUser.id) : -1;
@@ -1727,6 +1861,7 @@
         <dt>Sequência correta</dt><dd>${sequenceLabels}</dd>
       </dl>
       ${comboRewardText}
+      ${keyText ? `<p>🔑 ${keyText}</p>` : ""}
       ${topRankText}
       ${badgeNames.length ? `<p>🏅 Conquista${badgeNames.length > 1 ? "s" : ""} desbloqueada${badgeNames.length > 1 ? "s" : ""}: ${badgeNames.join(", ")}</p>` : ""}
     `;
@@ -1742,7 +1877,12 @@
     };
 
     if (result.success && !result.isFinalLevel) {
-      addBtn("Próximo nível", true, () => startGameLevel(result.level + 1));
+      const nextRegion = EcoRegions.ofLevel(result.level + 1);
+      if (EcoRegions.isOpen(currentUser, nextRegion.id)) {
+        addBtn("Próximo nível", true, () => startGameLevel(result.level + 1));
+      } else {
+        addBtn(`Abrir a região ${nextRegion.name} no mapa`, true, goCampaign);
+      }
     }
     addBtn("Tentar novamente", !result.success, () => startGameLevel(result.level));
     addBtn("Ver ranking", false, goRanking);
@@ -1783,6 +1923,9 @@
               } else {
                 extraAnnouncements.push("Combo perfeito em todos os sons da fase!");
               }
+            }
+            if (keyText) {
+              extraAnnouncements.push(keyText);
             }
             if (topRankPosition) {
               extraAnnouncements.push(`Você está em ${topRankPosition}º lugar no ranking local!`);

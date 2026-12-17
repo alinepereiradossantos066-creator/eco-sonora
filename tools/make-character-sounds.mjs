@@ -160,6 +160,37 @@ const RECIPES = {
 
 /** Sons extras (não são de um personagem), gravados em characters/<nome>.mp3. */
 const EXTRAS = {
+  // Ambiente de cada região do mapa (Etapa D, ver js/regions.js)
+  "regiao-floresta": [
+    { s: "riacho", at: 0, vol: 0.5, pan: -0.4 },
+    { s: "riacho", at: 1.9, vol: 0.5, pan: -0.4 },
+    { s: "grilo", at: 0.2, vol: 0.35, pan: 0.7 },
+    { s: "passaro", at: 0.8, vol: 0.7, pan: 0.5 },
+    { s: "grilo", at: 2.3, vol: 0.35, pan: 0.7 }
+  ],
+  "regiao-porto": [
+    { s: "mar", at: 0, vol: 0.6, pan: -0.3 },
+    { s: "mar", at: 2.3, vol: 0.6, pan: 0.3 },
+    { s: "gaivota", at: 0.7, vol: 0.6, pan: 0.7, len: 1.6 },
+    { s: "navio", at: 2.2, vol: 0.55, pan: -0.6, len: 2 }
+  ],
+  "regiao-cidade": [
+    { s: "transito", at: 0, vol: 0.55, pan: -0.5 },
+    { s: "transito", at: 1.9, vol: 0.55, pan: 0.5 },
+    { s: "multidao", at: 0.4, vol: 0.5, pan: 0 },
+    { s: "multidao", at: 2.3, vol: 0.5, pan: 0 },
+    { s: "buzina", at: 1.5, vol: 0.5, pan: 0.7 }
+  ],
+  "regiao-montanhas": [
+    { s: "vendaval", at: 0, vol: 0.6, pan: -0.6, panTo: 0.6 },
+    { s: "nevasca", at: 1.8, vol: 0.5, pan: 0.4 },
+    { s: "corvo", at: 1.0, vol: 0.5, pan: 0.6, len: 1.4, fx: "aecho=0.8:0.85:400|800:0.4|0.25" }
+  ],
+  "regiao-torre": [
+    { s: "sino", at: 0, vol: 0.8, pan: 0, fx: "aecho=0.8:0.85:500|900:0.35|0.2" },
+    { s: "trovao", at: 1.4, vol: 0.6, pan: -0.5 },
+    { s: "coruja", at: 2.6, vol: 0.5, pan: 0.7 }
+  ],
   portao: [
     { s: "catraca", at: 0, vol: 0.9, pan: -0.4, len: 1.0 },
     { s: "catraca", at: 0.8, vol: 0.9, pan: 0.4, len: 1.0, fx: "asetrate=22050*0.8,aresample=22050" },

@@ -9,6 +9,7 @@
  *    começa com menos tempo, mas a energia NUNCA impede de jogar.
  *  - Comida e água devolvem energia (a Cozinheira recupera 50% a mais).
  *  - Poções valem para a próxima fase (a Mensageira da Chuva faz durarem 2 fases).
+ *  - Chaves não entram na mochila: ficam no chaveiro (user.keys, ver regions.js).
  *
  * Os dados ficam no próprio usuário (storage.js): user.bag, user.equipped,
  * user.energy e user.effects.
@@ -66,8 +67,17 @@ const EcoItems = (() => {
       desc: "Na próxima fase: ouvir a sequência de novo sai de graça, sem gastar moedas nem tempo.", effect: { replayCost: 0 } },
     { id: "pocao_chance", name: "Poção da Segunda Chance", emoji: "💗", kind: "pocao", price: 25,
       desc: "Na próxima fase: se errar a resposta, você tem uma segunda chance.", effect: { secondChances: 1 } },
+    // Chaves: ficam no chaveiro (user.keys), fora da mochila. Ver regions.js.
     { id: "chave_portao", name: "Chave do Portão", emoji: "🗝️", kind: "chave", price: null,
-      desc: "Ganha na Prova de Iniciação. Vai abrir a primeira região do mapa, que chega na próxima etapa do jogo." }
+      desc: "Ganha na Prova de Iniciação. Abre a Floresta, a primeira região do mapa." },
+    { id: "chave_porto", name: "Chave do Porto", emoji: "🔑", kind: "chave", price: null,
+      desc: "Ganha ao vencer a Floresta. Abre o Porto." },
+    { id: "chave_cidade", name: "Chave da Cidade", emoji: "🔑", kind: "chave", price: null,
+      desc: "Ganha ao vencer o Porto. Abre a Cidade." },
+    { id: "chave_montanhas", name: "Chave das Montanhas", emoji: "🔑", kind: "chave", price: null,
+      desc: "Ganha ao vencer a Cidade. Abre as Montanhas." },
+    { id: "chave_torre", name: "Chave da Torre", emoji: "🔑", kind: "chave", price: null,
+      desc: "Ganha ao vencer as Montanhas. Abre a Torre do Mestre." }
   ];
 
   const BY_ID = Object.fromEntries(LIST.map((i) => [i.id, i]));
@@ -157,7 +167,8 @@ const EcoItems = (() => {
     user.equipped = { roupa: null, calcado: null };
     user.energy = MAX_ENERGY;
     user.effects = [];
-    addItem(user, "chave_portao", 1);
+    if (!Array.isArray(user.keys)) user.keys = [];
+    if (!user.keys.includes("chave_portao")) user.keys.push("chave_portao");
     addItem(user, "pao", 2);
     addItem(user, "agua", 1);
     const start = STARTING_ITEM[user.character];

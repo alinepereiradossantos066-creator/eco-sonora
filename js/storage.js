@@ -342,6 +342,8 @@ const EcoStorage = (() => {
       const passed = !!(user.progress && user.progress.initiationPassed);
       user.progress = defaultProgress();
       user.progress.initiationPassed = passed;
+      // Mapa (Etapa D): recomeça só com a Floresta aberta, sem pedir chave de novo.
+      if (passed) user.progress.regionsOpen = ["floresta"];
       user.stats = defaultStats();
     });
   }

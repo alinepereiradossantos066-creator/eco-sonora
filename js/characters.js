@@ -108,7 +108,8 @@ const EcoCharacters = (() => {
 
   /** Arquivos de som de todos os personagens (usado pelo service worker para o modo offline). */
   function allFiles() {
-    return LIST.flatMap((c) => [vinhetaFile(c.id), marcaFile(c.id)]).concat([GATE_FILE]);
+    const regions = typeof EcoRegions !== "undefined" ? EcoRegions.allFiles() : [];
+    return LIST.flatMap((c) => [vinhetaFile(c.id), marcaFile(c.id)]).concat([GATE_FILE], regions);
   }
 
   /** Portão que se abre ao vencer a Prova de Iniciação. */

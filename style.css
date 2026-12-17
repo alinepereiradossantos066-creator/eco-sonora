@@ -313,6 +313,11 @@ input[type="range"] {
   margin-bottom: 1.5rem;
 }
 
+.region-card {
+  grid-column: 1 / -1;
+  min-height: 4.5rem;
+}
+
 .grid-item-btn {
   display: flex;
   flex-direction: column;
