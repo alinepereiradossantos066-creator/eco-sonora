@@ -26,7 +26,6 @@
 
     el.loginForm = document.getElementById("login-form");
     el.inputNickname = document.getElementById("input-nickname");
-    el.inputEmail = document.getElementById("input-email");
 
     el.menuSummary = document.getElementById("menu-player-summary");
 
@@ -115,7 +114,7 @@
 
   function goLogin(announce) {
     el.loginForm.reset();
-    showScreen("login", { announce: announce || "Preencha seu apelido e e-mail para entrar." });
+    showScreen("login", { announce: announce || "Digite seu apelido para entrar." });
   }
 
   function goMenu(announce) {
@@ -251,7 +250,7 @@
     if (tag === "select") return "lista de seleção";
     if (tag === "textarea") return "campo de texto";
     if (tag === "input") {
-      if (type === "text" || type === "email" || type === "") return "campo de texto";
+      if (type === "text" || type === "") return "campo de texto";
       if (type === "range") return "controle deslizante";
       if (type === "checkbox") return "caixa de seleção";
     }
@@ -303,7 +302,7 @@
       const target = e.target;
       const isTextField =
         target.tagName === "TEXTAREA" ||
-        (target.tagName === "INPUT" && ["text", "email"].includes((target.type || "").toLowerCase()));
+        (target.tagName === "INPUT" && ["text"].includes((target.type || "").toLowerCase()));
       if (!isTextField) return;
 
       if (e.inputType && e.inputType.startsWith("delete")) {
@@ -699,7 +698,7 @@
   function getContextualHelpText(screenId) {
     switch (screenId) {
       case "login":
-        return "Tela de entrada. Preencha seu apelido e e-mail para entrar ou criar sua conta, e pressione o botão Entrar.";
+        return "Tela de entrada. Digite seu apelido para entrar ou criar seu perfil, e pressione o botão Entrar.";
       case "menu":
         return `Menu principal. ${menuSummaryText()} Use Tab para navegar até Galeria de Sons, Campanha, Ranking, Loja, Configurações ou Como Jogar.`;
       case "gallery":
@@ -1144,8 +1143,7 @@
       if (!el.loginForm.reportValidity()) return;
       EcoAudio.unlock();
       const nickname = el.inputNickname.value.trim();
-      const email = el.inputEmail.value.trim();
-      currentUser = EcoStorage.loginOrCreateUser(nickname, email);
+      currentUser = EcoStorage.loginOrCreateUser(nickname);
       applyUserSettingsToManagers(currentUser);
       updateHeaderInfo();
       goMenu(`Bem-vindo, ${currentUser.nickname}!`);
@@ -1197,7 +1195,7 @@
           EcoStorage.logout();
           currentUser = null;
           updateHeaderInfo();
-          goLogin("Você saiu. Entre novamente com seu apelido e e-mail.");
+          goLogin("Você saiu. Entre novamente com seu apelido.");
           break;
         case "replay":
           handleReplay();
@@ -1362,7 +1360,7 @@
       updateHeaderInfo();
       goMenu(`Bem-vindo de volta, ${currentUser.nickname}!`);
     } else {
-      showScreen("login", { announce: "Bem-vindo ao Eco Sonora. Preencha seu apelido e e-mail para entrar." });
+      showScreen("login", { announce: "Bem-vindo ao Eco Sonora. Digite seu apelido para entrar." });
     }
   }
 

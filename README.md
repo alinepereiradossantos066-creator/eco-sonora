@@ -76,7 +76,7 @@ Wi-Fi e recarregando a página.
 ### Teste manual (recomendado primeiro)
 
 1. Abra o jogo pelo servidor local.
-2. Preencha apelido e e-mail na tela de entrada.
+2. Digite um apelido na tela de entrada.
 3. Vá em **Galeria de Sons** e ative alguns itens — deve tocar o som, falar o
    nome e depois soletrar a palavra.
 4. Vá em **Campanha** → **Nível 1**. Ouça a sequência (o campo de resposta fica
@@ -130,7 +130,7 @@ em domínio público (CC0), e os créditos estão em [CREDITOS-MUSICAS.md](CREDI
 
 | Tela | Clima | Arquivo |
 |---|---|---|
-| Entrada (apelido e e-mail) | boas-vindas | `music/boas-vindas.mp3` |
+| Entrada (apelido) | boas-vindas | `music/boas-vindas.mp3` |
 | Menu, Ranking, Configurações, Como Jogar | acolhedora | `music/acolhedora.mp3` |
 | Galeria de Sons | solene | `music/solene.mp3` |
 | Loja | animada | `music/loja.mp3` |
@@ -210,9 +210,9 @@ em domínio público (CC0), e os créditos estão em [CREDITOS-MUSICAS.md](CREDI
   espaço** continua funcionando como atalho alternativo, mas só quando o foco não
   está dentro do campo de texto (por exemplo, logo após entrar na fase, antes de
   começar a digitar) — lá dentro, espaço é o separador entre palavras.
-- **Login "simplificado".** Como pedido, não há senha nem verificação de
-  e-mail — é só um identificador local. Reentrar com o mesmo e-mail carrega o
-  mesmo perfil salvo neste navegador.
+- **Login "simplificado".** Como pedido, não há senha nem e-mail — o apelido é só
+  um identificador local. Reentrar com o mesmo apelido carrega o mesmo perfil
+  salvo neste navegador.
 - **Sequências dos níveis 9 e 10** sempre usam os 10 sons do catálogo base (a
   "sequência completa" descrita no briefing), mesmo que o jogador já tenha
   comprado pacotes extras na loja — esses pacotes entram na variedade dos

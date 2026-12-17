@@ -75,9 +75,20 @@ const EcoStorage = (() => {
       .replace(/(^-|-$)/g, "");
   }
 
-  function makeUserId(email) {
-    const base = slugify(email) || "jogador";
-    return `${base}`;
+  /** Gera um id novo a partir do apelido, sem colidir com ids já existentes. */
+  function makeUserId(nickname, users) {
+    const base = slugify(nickname) || "jogador";
+    let id = base;
+    let n = 2;
+    while (users[id]) id = `${base}-${n++}`;
+    return id;
+  }
+
+  /** Procura um jogador já salvo com o mesmo apelido (sem diferenciar maiúsculas e acentos). */
+  function findUserByNickname(users, nickname) {
+    const wanted = slugify(nickname);
+    if (!wanted) return null;
+    return Object.values(users).find((u) => u && slugify(u.nickname) === wanted) || null;
   }
 
   function defaultSettings() {
@@ -119,15 +130,21 @@ const EcoStorage = (() => {
     };
   }
 
-  /** Cria (se novo) ou carrega (se e-mail já existir) um usuário local e o define como atual. */
-  function loginOrCreateUser(nickname, email) {
+  /** Cria (se novo) ou carrega (se o apelido já existir) um usuário local e o define como atual.
+   *  O jogo não pede mais e-mail: o apelido é o que separa o progresso de cada pessoa no
+   *  aparelho. Contas antigas (que eram identificadas pelo e-mail) continuam valendo: são
+   *  encontradas pelo apelido, e o e-mail guardado nelas é apagado. */
+  function loginOrCreateUser(nickname) {
     const db = loadDb();
-    const id = makeUserId(email);
+    Object.values(db.users).forEach((u) => {
+      if (u && "email" in u) delete u.email;
+    });
+    const existing = findUserByNickname(db.users, nickname);
+    const id = existing ? existing.id : makeUserId(nickname, db.users);
     if (!db.users[id]) {
       db.users[id] = {
         id,
         nickname: nickname.trim(),
-        email: email.trim(),
         createdAt: Date.now(),
         settings: defaultSettings(),
         progress: defaultProgress(),

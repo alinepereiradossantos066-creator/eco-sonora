@@ -69,23 +69,6 @@ p {
   border: 0;
 }
 
-.skip-link {
-  position: absolute;
-  left: 0.5rem;
-  top: -3rem;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  padding: 0.6rem 1rem;
-  border-radius: 0.5rem;
-  font-weight: 700;
-  z-index: 100;
-  transition: top 0.15s ease;
-}
-
-.skip-link:focus {
-  top: 0.5rem;
-}
-
 /* Foco de teclado extremamente visível, em toda a aplicação */
 :focus {
   outline: none;
