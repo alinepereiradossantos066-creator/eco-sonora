@@ -108,8 +108,11 @@ const EcoCharacters = (() => {
 
   /** Arquivos de som de todos os personagens (usado pelo service worker para o modo offline). */
   function allFiles() {
-    return LIST.flatMap((c) => [vinhetaFile(c.id), marcaFile(c.id)]);
+    return LIST.flatMap((c) => [vinhetaFile(c.id), marcaFile(c.id)]).concat([GATE_FILE]);
   }
+
+  /** Portão que se abre ao vencer a Prova de Iniciação. */
+  const GATE_FILE = "characters/portao.mp3";
 
   /** Modificadores de regra da fase para o personagem (valores neutros quando não tem). */
   function modifiersFor(id) {
@@ -120,7 +123,7 @@ const EcoCharacters = (() => {
     );
   }
 
-  return { LIST, get, vinhetaFile, marcaFile, allFiles, modifiersFor };
+  return { LIST, get, vinhetaFile, marcaFile, allFiles, modifiersFor, GATE_FILE };
 })();
 
 if (typeof self !== "undefined") self.EcoCharacters = EcoCharacters;

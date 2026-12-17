@@ -439,6 +439,39 @@ const EcoAudio = (() => {
     });
   }
 
+  /**
+   * Prova de Iniciação: toca um barulho de fundo (repetido até completar `durationS`)
+   * com um som do catálogo "escondido" no meio, mais baixo. Resolve ao terminar.
+   */
+  async function playHidden(bgKey, targetKey, { bgGain = 0.9, targetGain = 0.45, targetAt = 1.3, durationS = 4.5 } = {}) {
+    const c = ensureContext();
+    if (!c) return;
+    const [bg, target] = await Promise.all([loadBuffer(bgKey), loadBuffer(targetKey)]);
+    if (!bg || !target) return;
+    const t0 = c.currentTime + 0.05;
+    const bgGainNode = c.createGain();
+    bgGainNode.gain.setValueAtTime(bgGain, t0);
+    bgGainNode.gain.setValueAtTime(bgGain, t0 + durationS - 0.6);
+    bgGainNode.gain.linearRampToValueAtTime(0.0001, t0 + durationS);
+    bgGainNode.connect(c.destination);
+    const bgSrc = c.createBufferSource();
+    bgSrc.buffer = bg;
+    bgSrc.loop = true;
+    bgSrc.connect(bgGainNode);
+    const tGain = c.createGain();
+    tGain.gain.value = targetGain;
+    tGain.connect(c.destination);
+    const tSrc = c.createBufferSource();
+    tSrc.buffer = target;
+    tSrc.connect(tGain);
+    busyCount++;
+    bgSrc.start(t0);
+    bgSrc.stop(t0 + durationS);
+    tSrc.start(t0 + targetAt);
+    await new Promise((resolve) => setTimeout(resolve, (durationS + 0.15) * 1000));
+    busyCount--;
+  }
+
   // ----------------------------------------------------------------
   // Sons de aviso do jogo (vitória, erro e tique-taque do cronômetro)
   // ----------------------------------------------------------------
@@ -517,6 +550,7 @@ const EcoAudio = (() => {
     preloadSounds,
     playSequence,
     playFile,
+    playHidden,
     stopFile,
     preloadFile: loadFileBuffer,
     playVictoryChord,

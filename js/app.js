@@ -69,6 +69,7 @@
   /** Clima musical de cada tela (arquivos em music/, ver music-manager.js). */
   const MUSIC_BY_SCREEN = {
     login: "boas-vindas",
+    initiation: "solene",
     character: "boas-vindas",
     menu: "acolhedora",
     ranking: "acolhedora",
@@ -238,8 +239,347 @@
       choosingCharacter = false;
     }
     if (myToken !== characterFocusToken || currentScreenId !== "character") return;
-    goMenu(`Você agora é ${c.name}! ${c.intro} Sua habilidade: ${c.ability}`);
+    const chosenText = `Você agora é ${c.name}! ${c.intro} Sua habilidade: ${c.ability}`;
+    if (!initiationPassed()) goInitiation({ lead: chosenText });
+    else goMenu(chosenText);
   }
+
+  // ----------------------------------------------------------------
+  // Prova de Iniciação (Etapa B)
+  // ----------------------------------------------------------------
+  // Três provas guardam o portão da Campanha, só para quem está começando:
+  //  1) Prova do Ouvido: ouvir um som e escolher o nome entre 3 opções (3 seguidas);
+  //  2) Prova da Memória: ouvir 3 sons e digitá-los na ordem;
+  //  3) Prova do Desafio: achar o som escondido no meio de um barulho (2 seguidas).
+  // Errar não tira nada: a prova da vez recomeça. Depois de 2 erros na mesma prova,
+  // ela passa a ter uma dica (menos opções, som escondido mais alto, primeiras letras).
+
+  const INITIATION_REWARD_COINS = 10;
+  const INITIATION_NOISES = ["multidao", "transito", "vendaval", "torcida"];
+  const INITIATION_STEPS = [
+    {
+      title: "Prova do Ouvido",
+      questions: 3,
+      intro: "Primeira prova: a Prova do Ouvido. Você vai ouvir um som de cada vez e escolher o nome dele entre as opções. Acerte três seguidos."
+    },
+    {
+      title: "Prova da Memória",
+      questions: 1,
+      intro: "Segunda prova: a Prova da Memória. Você vai ouvir três sons. Depois, digite o nome deles na ordem, separados por espaço."
+    },
+    {
+      title: "Prova do Desafio",
+      questions: 2,
+      intro: "Última prova: a Prova do Desafio. No meio de um barulho, um som está escondido, mais baixinho. Descubra qual é. Acerte dois seguidos."
+    }
+  ];
+
+  const ini = { token: 0, step: 0, q: 0, failures: [0, 0, 0], current: null, replayUsed: false };
+
+  function initiationPassed() {
+    return !!(currentUser && currentUser.progress && currentUser.progress.initiationPassed);
+  }
+
+  function iniAlive(token) {
+    return token === ini.token && currentScreenId === "initiation";
+  }
+
+  function shuffled(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function soundLabel(key) {
+    const info = EcoAudio.getSoundInfo(key);
+    return (info && info.label) || key;
+  }
+
+  function iniEls() {
+    return {
+      step: document.getElementById("initiation-step"),
+      status: document.getElementById("initiation-status"),
+      options: document.getElementById("initiation-options"),
+      form: document.getElementById("initiation-form"),
+      input: document.getElementById("initiation-input"),
+      start: document.getElementById("btn-initiation-start"),
+      campaign: document.getElementById("btn-initiation-campaign"),
+      replay: document.getElementById("btn-initiation-replay")
+    };
+  }
+
+  function iniHideAnswerAreas() {
+    const e = iniEls();
+    e.options.hidden = true;
+    e.options.innerHTML = "";
+    e.form.hidden = true;
+    e.replay.hidden = true;
+  }
+
+  function goInitiation({ lead = "" } = {}) {
+    ini.token++;
+    ini.step = 0;
+    ini.q = 0;
+    ini.failures = [0, 0, 0];
+    ini.current = null;
+    const e = iniEls();
+    iniHideAnswerAreas();
+    e.start.hidden = false;
+    e.campaign.hidden = true;
+    e.step.textContent =
+      "Antes da Campanha, todo personagem precisa passar por um portão guardado por três provas: " +
+      "a Prova do Ouvido, a Prova da Memória e a Prova do Desafio.";
+    e.status.textContent =
+      "Errar não tira nada: a prova recomeça, e depois de dois erros você ganha uma dica. " +
+      `Quem vence as três abre o portão e ganha ${INITIATION_REWARD_COINS} moedas.`;
+    showScreen("initiation", {
+      announce:
+        `${lead ? `${lead} ` : ""}Prova de Iniciação. ${e.step.textContent} ${e.status.textContent} ` +
+        "Pressione Enter em Começar a prova quando estiver pronto."
+    });
+    // O foco vai para o botão de começar sem repetir o rótulo por cima do anúncio.
+    suppressNextFocusAnnounce = e.start;
+    e.start.focus();
+  }
+
+  async function iniStartStep(stepIdx, { announceIntro = true } = {}) {
+    const token = ini.token;
+    ini.step = stepIdx;
+    ini.q = 0;
+    const e = iniEls();
+    e.start.hidden = true;
+    iniHideAnswerAreas();
+    const step = INITIATION_STEPS[stepIdx];
+    e.step.textContent = `Prova ${stepIdx + 1} de 3: ${step.title}.`;
+    e.status.textContent = step.intro;
+    if (announceIntro) {
+      await speakBeforeSounds(`${step.intro}${ini.failures[stepIdx] >= 2 ? " Agora com uma dica." : ""}`);
+      if (!iniAlive(token)) return;
+    }
+    iniNextQuestion();
+  }
+
+  function iniHintMode() {
+    return ini.failures[ini.step] >= 2;
+  }
+
+  /** Monta a pergunta da vez da prova atual e toca o som. */
+  function iniNextQuestion() {
+    const base = EcoAudio.BASE_CATALOG_KEYS.slice();
+    const hint = iniHintMode();
+    const prev = ini.current && ini.current.target;
+    if (ini.step === 0) {
+      const target = shuffled(base.filter((k) => k !== prev))[0];
+      const distractors = shuffled(base.filter((k) => k !== target)).slice(0, hint ? 1 : 2);
+      ini.current = { kind: "choice", target, options: shuffled([target, ...distractors]) };
+    } else if (ini.step === 1) {
+      ini.current = { kind: "sequence", sequence: shuffled(base).slice(0, 3) };
+    } else {
+      const target = shuffled(base.filter((k) => k !== prev))[0];
+      const noise = shuffled(INITIATION_NOISES)[0];
+      const distractors = shuffled(base.filter((k) => k !== target)).slice(0, hint ? 2 : 3);
+      ini.current = { kind: "hidden", target, noise, options: shuffled([target, ...distractors]) };
+    }
+    ini.replayUsed = false;
+    iniPlayCurrent({ first: true });
+  }
+
+  /** Toca o som (ou sons) da pergunta atual e depois libera a resposta. */
+  async function iniPlayCurrent({ first }) {
+    const token = ini.token;
+    const e = iniEls();
+    const cur = ini.current;
+    const step = INITIATION_STEPS[ini.step];
+    e.replay.hidden = true;
+    e.options.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    if (e.input) e.input.disabled = true;
+
+    const questionText =
+      step.questions > 1 ? `${first ? "" : "De novo. "}Pergunta ${ini.q + 1} de ${step.questions}. ` : first ? "" : "De novo. ";
+    e.status.textContent = `${questionText}Ouça com atenção...`;
+    await speakBeforeSounds(`${questionText}Ouça.`);
+    if (!iniAlive(token)) return;
+
+    if (cur.kind === "choice") {
+      await EcoAudio.playSound(cur.target);
+    } else if (cur.kind === "sequence") {
+      await EcoAudio.playSequence(cur.sequence, 1100);
+    } else {
+      await EcoAudio.playHidden(cur.noise, cur.target, { targetGain: iniHintMode() ? 0.85 : 0.45 });
+    }
+    if (!iniAlive(token)) return;
+
+    if (cur.kind === "sequence") iniShowTyping(first);
+    else iniShowOptions(first);
+  }
+
+  function iniShowOptions(first) {
+    const e = iniEls();
+    const cur = ini.current;
+    if (first || e.options.hidden) {
+      e.options.innerHTML = "";
+      cur.options.forEach((key) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "grid-item-btn";
+        btn.setAttribute("role", "listitem");
+        btn.setAttribute("data-list-item", "");
+        btn.innerHTML = `<span class="grid-item-icon" aria-hidden="true">🔈</span><span>${soundLabel(key)}</span>`;
+        btn.addEventListener("click", () => iniAnswerChoice(key));
+        e.options.appendChild(btn);
+      });
+    }
+    e.options.hidden = false;
+    e.options.querySelectorAll("button").forEach((b) => (b.disabled = false));
+    e.replay.hidden = ini.replayUsed;
+    const names = cur.options.map(soundLabel);
+    const question = cur.kind === "hidden" ? "Qual som estava escondido no barulho?" : "Qual foi o som?";
+    e.status.textContent = `${question} Escolha uma opção.`;
+    const firstBtn = e.options.querySelector("button");
+    suppressNextFocusAnnounce = firstBtn;
+    firstBtn.focus();
+    EcoSpeech.speak(
+      `${question} As opções são: ${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}. ` +
+        `Use as setas para escolher e Enter para responder.${ini.replayUsed ? "" : " Se quiser, pode ouvir de novo uma vez."}`,
+      { interrupt: true, assertive: true }
+    );
+  }
+
+  function iniShowTyping(first) {
+    const e = iniEls();
+    e.form.hidden = false;
+    e.input.disabled = false;
+    if (first) e.input.value = "";
+    e.replay.hidden = ini.replayUsed;
+    const hintText = iniHintMode()
+      ? ` Dica: as palavras começam com as letras ${ini.current.sequence.map((k) => soundLabel(k).charAt(0).toUpperCase()).join(", ")}.`
+      : "";
+    e.status.textContent = `Digite os três sons na ordem e pressione Enter.${hintText}`;
+    suppressNextFocusAnnounce = e.input;
+    e.input.focus();
+    EcoSpeech.speak(`Sua vez. Digite os três sons na ordem ouvida, separados por espaço, e pressione Enter.${hintText}`, {
+      interrupt: true,
+      assertive: true
+    });
+  }
+
+  function iniReplay() {
+    if (ini.replayUsed || !ini.current) return;
+    ini.replayUsed = true;
+    iniPlayCurrent({ first: false });
+  }
+
+  function iniAnswerChoice(key) {
+    if (!ini.current || ini.current.kind === "sequence") return;
+    iniEls().options.querySelectorAll("button").forEach((b) => (b.disabled = true));
+    if (key === ini.current.target) iniQuestionRight();
+    else iniStepFailed();
+  }
+
+  function iniAnswerTyping(value) {
+    const cur = ini.current;
+    if (!cur || cur.kind !== "sequence") return;
+    const words = EcoGame.tokenizeInput(value);
+    if (words.length === 0) {
+      EcoSpeech.speak("Campo vazio. Digite os três sons antes de responder.", { interrupt: true, assertive: true });
+      return;
+    }
+    iniEls().input.disabled = true;
+    const ok = words.length === cur.sequence.length && cur.sequence.every((k, i) => EcoGame.wordMatches(words[i], k));
+    if (ok) iniQuestionRight();
+    else iniStepFailed();
+  }
+
+  function iniQuestionRight() {
+    const token = ini.token;
+    ini.q += 1;
+    const step = INITIATION_STEPS[ini.step];
+    if (ini.q < step.questions) {
+      // speakBeforeSounds tem uma rede de segurança: a prova segue mesmo se o
+      // navegador nunca avisar que a fala terminou.
+      speakBeforeSounds("Certo!", { assertive: true }).then(() => {
+        if (iniAlive(token)) iniNextQuestion();
+      });
+      return;
+    }
+    // Prova concluída.
+    EcoAudio.playVictoryChord();
+    if (ini.step < INITIATION_STEPS.length - 1) {
+      const next = ini.step + 1;
+      setTimeout(() => {
+        if (!iniAlive(token)) return;
+        speakBeforeSounds(`Muito bem! Você venceu a ${step.title}.`).then(() => {
+          if (iniAlive(token)) iniStartStep(next);
+        });
+      }, 700);
+    } else {
+      setTimeout(() => {
+        if (iniAlive(token)) iniFinish();
+      }, 700);
+    }
+  }
+
+  function iniStepFailed() {
+    const token = ini.token;
+    const cur = ini.current;
+    ini.failures[ini.step] += 1;
+    EcoAudio.playErrorSting();
+    const answer =
+      cur.kind === "sequence" ? `A ordem certa era: ${cur.sequence.map(soundLabel).join(", ")}.` : `O som era ${soundLabel(cur.target)}.`;
+    const hintNow = ini.failures[ini.step] === 2 ? " Agora você ganha uma dica." : "";
+    const text = `Não foi dessa vez. ${answer} Vamos repetir esta prova desde o começo.${hintNow}`;
+    iniEls().status.textContent = text;
+    setTimeout(() => {
+      if (!iniAlive(token)) return;
+      speakBeforeSounds(text).then(() => {
+        if (iniAlive(token)) iniStartStep(ini.step, { announceIntro: false });
+      });
+    }, 900);
+  }
+
+  async function iniFinish() {
+    const token = ini.token;
+    const e = iniEls();
+    iniHideAnswerAreas();
+    EcoStorage.passInitiation(INITIATION_REWARD_COINS);
+    refreshCurrentUser();
+    e.step.textContent = "O portão se abriu!";
+    e.status.textContent =
+      `Você venceu as três provas e ganhou ${INITIATION_REWARD_COINS} moedas. A Campanha está liberada.`;
+    await EcoAudio.playFile(EcoCharacters.GATE_FILE);
+    if (!iniAlive(token)) return;
+    const c = currentCharacter();
+    if (c) {
+      await EcoAudio.playFile(EcoCharacters.marcaFile(c.id));
+      if (!iniAlive(token)) return;
+    }
+    e.campaign.hidden = false;
+    suppressNextFocusAnnounce = e.campaign;
+    e.campaign.focus();
+    EcoSpeech.speak(
+      `O portão se abriu! ${c ? `${c.name} passou` : "Você passou"} na Prova de Iniciação e ganhou ${INITIATION_REWARD_COINS} moedas. ` +
+        "A Campanha está liberada. Pressione Enter para ir para a Campanha.",
+      { interrupt: true, assertive: true }
+    );
+  }
+
+  function wireInitiation() {
+    const e = iniEls();
+    e.start.addEventListener("click", () => {
+      EcoAudio.unlock();
+      iniStartStep(0);
+    });
+    e.replay.addEventListener("click", iniReplay);
+    e.campaign.addEventListener("click", () => goCampaign());
+    e.form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      iniAnswerTyping(e.input.value);
+    });
+  }
+
 
   function goGallery() {
     renderGallery();
@@ -249,6 +589,10 @@
   }
 
   function goCampaign() {
+    if (currentUser && !initiationPassed()) {
+      goInitiation({ lead: "A Campanha ainda está fechada." });
+      return;
+    }
     renderCampaign();
     showScreen("campaign", { announce: "Campanha. Escolha um nível liberado para começar." });
   }
@@ -877,6 +1221,8 @@
     switch (screenId) {
       case "login":
         return "Tela de entrada. Digite seu apelido para entrar ou criar seu perfil, e pressione o botão Entrar.";
+      case "initiation":
+        return "Prova de Iniciação. São três provas: Ouvido, Memória e Desafio. Errar não tira nada, a prova recomeça. Use Tab ou as setas para escolher uma opção, e Enter para responder. O botão Ouvir de novo repete o som uma vez por pergunta.";
       case "character":
         return "Escolha de personagem. Use Tab ou as setas para cima e para baixo para ouvir o som e a habilidade de cada personagem, e Enter para escolher.";
       case "menu":
@@ -1532,6 +1878,7 @@
     });
 
     wireGlobalEvents();
+    wireInitiation();
     wireAccessibilityShortcuts();
     wireFocusAnnouncements();
     wireTypingEcho();

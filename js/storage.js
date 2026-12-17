@@ -34,6 +34,13 @@ const EcoStorage = (() => {
       if (!raw) return emptyDb();
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object" || !parsed.users) return emptyDb();
+      // Prova de Iniciação (Etapa B): quem já jogava antes dela existir fica dispensado.
+      // Só passa a valer para quem está começando (nenhuma partida e nível 1).
+      Object.values(parsed.users).forEach((u) => {
+        if (!u || !u.progress || typeof u.progress.initiationPassed === "boolean") return;
+        const played = (u.stats && u.stats.gamesPlayed > 0) || u.progress.unlockedLevel > 1;
+        u.progress.initiationPassed = !!played;
+      });
       return parsed;
     } catch (err) {
       console.warn("[EcoStorage] Falha ao ler localStorage, iniciando banco vazio.", err);
@@ -108,7 +115,9 @@ const EcoStorage = (() => {
       // v8: o prêmio de 3 pacotes grátis do combo perfeito (palavra + 5 derivados em
       // TODOS os sons de uma fase) só pode ser resgatado uma vez por conta — sem essa
       // trava, replays da mesma fase dariam pacotes grátis ilimitados.
-      wholeRoundComboRewardClaimed: false
+      wholeRoundComboRewardClaimed: false,
+      // Etapa B: a Campanha só abre depois da Prova de Iniciação.
+      initiationPassed: false
     };
   }
 
@@ -318,9 +327,21 @@ const EcoStorage = (() => {
     return entries;
   }
 
+  /** Marca a Prova de Iniciação como vencida e dá o prêmio em moedas. */
+  function passInitiation(rewardCoins) {
+    return updateCurrentUser((user) => {
+      if (user.progress.initiationPassed) return;
+      user.progress.initiationPassed = true;
+      user.stats.coins += Number(rewardCoins) || 0;
+    });
+  }
+
   function resetCurrentUserProgress() {
     return updateCurrentUser((user) => {
+      // Reiniciar o progresso não obriga a refazer a Prova de Iniciação.
+      const passed = !!(user.progress && user.progress.initiationPassed);
       user.progress = defaultProgress();
+      user.progress.initiationPassed = passed;
       user.stats = defaultStats();
     });
   }
@@ -331,6 +352,7 @@ const EcoStorage = (() => {
     logout,
     saveSettings,
     setCharacter,
+    passInitiation,
     recordRoundResult,
     spendCoins,
     buyPack,

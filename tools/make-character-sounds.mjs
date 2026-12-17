@@ -11,6 +11,9 @@
  *   - characters/<id>-marca.mp3  "marca" curta (1 a 2 segundos), tocada ao passar
  *                                pelo personagem na lista e ao começar cada fase.
  *
+ * E há sons extras do jogo (EXTRAS), como characters/portao.mp3: o portão que
+ * se abre ao vencer a Prova de Iniciação.
+ *
  * Uso:  node tools/make-character-sounds.mjs
  * Precisa do ffmpeg instalado (variável FFMPEG ou ffmpeg no PATH).
  */
@@ -155,10 +158,20 @@ const RECIPES = {
   }
 };
 
+/** Sons extras (não são de um personagem), gravados em characters/<nome>.mp3. */
+const EXTRAS = {
+  portao: [
+    { s: "catraca", at: 0, vol: 0.9, pan: -0.4, len: 1.0 },
+    { s: "catraca", at: 0.8, vol: 0.9, pan: 0.4, len: 1.0, fx: "asetrate=22050*0.8,aresample=22050" },
+    { s: "sino", at: 1.7, vol: 0.7, pan: 0 },
+    { s: "passos", at: 2.4, vol: 0.6, pan: -0.6, panTo: 0.6 }
+  ]
+};
+
 const MAX_LEN = { vinheta: 4.6, marca: 2.0 };
 
 function build(id, kind, layers) {
-  const out = path.join(OUT, kind === "vinheta" ? `${id}.mp3` : `${id}-marca.mp3`);
+  const out = path.join(OUT, kind === "marca" ? `${id}-marca.mp3` : `${id}.mp3`);
   const args = ["-y", "-v", "error"];
   layers.forEach((l) => args.push("-i", path.join(ROOT, "sounds", `${l.s}.mp3`)));
   const chains = layers.map((l, i) => {
@@ -195,7 +208,12 @@ function build(id, kind, layers) {
   return out;
 }
 
-for (const [id, r] of Object.entries(RECIPES)) {
+const onlyExtras = process.argv.includes("--extras");
+for (const [id, layers] of Object.entries(EXTRAS)) {
+  build(id, "vinheta", layers);
+  console.log(`ok: ${id}`);
+}
+if (!onlyExtras) for (const [id, r] of Object.entries(RECIPES)) {
   build(id, "vinheta", r.vinheta);
   build(id, "marca", r.marca);
   console.log(`ok: ${id}`);

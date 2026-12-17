@@ -66,6 +66,27 @@
       <button type="button" class="btn btn-secondary" id="btn-character-back" data-action="back-menu">Voltar ao menu</button>
     </section>
 
+    <!-- ============ TELA: PROVA DE INICIAÇÃO ============ -->
+    <section id="screen-initiation" class="screen" data-screen="initiation" hidden aria-labelledby="initiation-heading">
+      <h1 id="initiation-heading" tabindex="-1">Prova de Iniciação</h1>
+      <p id="initiation-step" class="screen-intro"></p>
+      <p id="initiation-status" class="screen-intro" aria-live="off"></p>
+      <div id="initiation-options" class="pack-grid" role="list" aria-label="Opções de resposta" data-arrow-list hidden></div>
+      <form id="initiation-form" novalidate hidden>
+        <div class="field">
+          <label for="initiation-input">Digite os três sons na ordem ouvida, separados por espaço</label>
+          <input type="text" id="initiation-input" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </div>
+        <button type="submit" class="btn btn-primary">Responder</button>
+      </form>
+      <div class="game-actions initiation-actions">
+        <button type="button" class="btn btn-primary btn-large" id="btn-initiation-start">Começar a prova</button>
+        <button type="button" class="btn btn-primary btn-large" id="btn-initiation-campaign" hidden>Ir para a Campanha</button>
+        <button type="button" class="btn btn-secondary" id="btn-initiation-replay" hidden>🔁 Ouvir de novo (uma vez)</button>
+        <button type="button" class="btn btn-secondary" data-action="back-menu">Voltar ao menu</button>
+      </div>
+    </section>
+
     <!-- ============ TELA: MENU ============ -->
     <section id="screen-menu" class="screen" data-screen="menu" hidden aria-labelledby="menu-heading">
       <h1 id="menu-heading" tabindex="-1">Menu principal</h1>
@@ -275,6 +296,12 @@
              aria-label="Personagens. Depois de digitar o apelido, você escolhe quem quer ser entre 10 personagens, como a Guardiã da Floresta, o Marinheiro ou a Mensageira da Chuva. Cada um tem seus próprios sons, que tocam ao passar por ele na lista e no começo de cada fase, e uma habilidade que ajuda nas fases: mais tempo, dicas, segunda chance, moedas extras e outras. Para trocar de personagem, use a opção Meu personagem, no menu principal.">
           <h2>🎭 Personagens</h2>
           <p>Depois de digitar o apelido, você escolhe quem quer ser entre 10 personagens, como a Guardiã da Floresta, o Marinheiro ou a Mensageira da Chuva. Cada um tem seus próprios sons, que tocam ao passar por ele na lista e no começo de cada fase, e uma habilidade que ajuda nas fases: mais tempo, dicas, segunda chance, moedas extras e outras. Para trocar de personagem, use a opção Meu personagem, no menu principal.</p>
+        </div>
+
+        <div class="tutorial-item" role="listitem" tabindex="0" data-list-item
+             aria-label="Prova de Iniciação. Antes de liberar a Campanha, quem está começando passa por três provas: a Prova do Ouvido, em que você ouve um som e escolhe o nome dele; a Prova da Memória, em que você ouve três sons e digita na ordem; e a Prova do Desafio, em que um som fica escondido no meio de um barulho. Errar não tira nada: a prova recomeça, e depois de dois erros você ganha uma dica. Quem vence as três abre o portão e ganha 10 moedas.">
+          <h2>🚪 Prova de Iniciação</h2>
+          <p>Antes de liberar a Campanha, quem está começando passa por três provas: a Prova do Ouvido, em que você ouve um som e escolhe o nome dele; a Prova da Memória, em que você ouve três sons e digita na ordem; e a Prova do Desafio, em que um som fica escondido no meio de um barulho. Errar não tira nada: a prova recomeça, e depois de dois erros você ganha uma dica. Quem vence as três abre o portão e ganha 10 moedas.</p>
         </div>
 
         <div class="tutorial-item" role="listitem" tabindex="0" data-list-item

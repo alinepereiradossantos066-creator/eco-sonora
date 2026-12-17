@@ -541,6 +541,12 @@ input[type="range"] {
 
 /* ---------- Telas: mostrar/ocultar ---------- */
 
+/* Qualquer elemento com o atributo hidden some, mesmo que uma classe dê outro display
+   (ex.: botões .btn e listas .pack-grid escondidos pelo app.js). */
+[hidden] {
+  display: none !important;
+}
+
 .screen[hidden] {
   display: none;
 }
